@@ -1,25 +1,28 @@
-# Kiriharapur • Warsu’s Summer
+# Kiriharapur Online
 
-Open index.html in a WebGL 2 browser. Everything including Three.js and the original music is bundled for offline play.
+Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The built index.html includes the game, Three.js, PeerJS and the original summer music. On the first move, music starts. Tap HD to switch to Lite and lower the graphics cost.
 
-W/S forward and back, A/D steer, Shift sprint, drag to look. E interacts or enters/exits the car. Move closer to Dadi or use Map → Home to talk instead of driving. M opens travel, N switches light. On touch screens use the arrow pad and action button. The first movement starts music. Click the music control to mute.
+## Online play
 
-Visit seven stops and collect their memories. At the ground start batting and hit when the indicator turns green. Progress resets on reload.
+By default the game attempts to join one shared Main village. The first browser to claim the village ID becomes its host. Up to eight people can participate including the host. When full, new players can roam solo while automatically retrying or start their own room. Remaining players attempt to elect a new public host after a disconnect. A browser must be active to host. GitHub Pages serves the game files, while the free PeerJS broker introduces browsers. There is no always-running dedicated game process or permanent world save.
+
+Select the room button at the top (Main, Custom or Offline) to set a nickname and shirt colour, view scores, leave, or create a custom room. Copy the invite link or share the 12-character code privately. The host must remain in a custom room. To return, select Main server.
+
+Direct WebRTC peers may learn each other's IP addresses. Only share codes with trusted people. Room codes are bearer invitations, not accounts. Voice starts off. Choose Voice off and approve microphone access to talk to other voice participants. Mic live stops capture. Distance is a local playback effect only. This build uses STUN. Networks blocking direct connections may require a TURN relay configured under broker in online.js. Use temporary credentials provided by a server, never commit permanent secrets.
+
+## Controls and activities
+
+- W and S move, A and D steer, drag to look. Shift runs, Space jumps, F punches, E interacts, M opens the map and N changes the host clock. Touch controls are on screen.
+- Map → Paintball range equips the paintball gun. Drag to aim and fire with F or tap the view. G equips or holsters, R reloads. Hit five targets for a timed round. An inner hit earns 30 points and an outer hit earns 10. Local rounds reset automatically. Players see each other's shot effects and scores. The paintball gun does not damage people.
+- Visit the bazaar at Chai junction, school, bus stand and clock tower. These new fictional landmarks complement a stylized interpretation of the village based on rooftop photos and the two map screenshots. Only generated game geometry and textures are included.
+- Land five punches at the akhara. Jump over the trainer's counter. Walk through eight mangoes north of the grove. At cricket, swing when the indicator turns green. Talk to villagers for seven memories. Each player has a local vehicle and individual minigame progress.
 
 ## Editing
-Use Node 22 or newer, run npm ci then npm run build after changes. Edit game.js for the stops array (x, z, name, resident, dialogue), roads (start and end x,z), separate house placements, trees, character and car models. Negative z is north. Coordinates are approximate game metres. The two map screenshots guided the layout. All 28 rooftop photographs informed the architectural palette and scenery. The playground, grove, dialogue and residents are fictionalized. No personal photographs are distributed.
 
-Edit shell.html for HUD and touch controls, replace summer.mp3 for music. build.cjs produces index.html. The bundled engine is Three.js (see THREE-LICENSE). 
+Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run build. Copy the resulting index.html to the repository root for GitHub Pages. Both HTML files should match. GitHub Pages uses main and the root directory. Keep the included license files.
 
-## GitHub Pages
-Upload index.html at the root of your repository. Keep the included license files with it. For an editable repo, extract the entire source archive at the root. Under Settings → Pages → Build and deployment select Deploy from a branch, main and / (root), then Save. Open the published HTTPS URL, not GitHub's source viewer. No API key, Firebase account or build workflow is needed. Commit index.html again after rebuilding. Only publish files you want to share. This build contains stylized locations and names, no original photos.
-
-## Friends
-Choose a name and shirt under Friends. One player selects Create room and copies the code privately. Others select Friends and enter it under Join room. Close the panel to play. Up to eight players including the host. The host controls time. Keep their tab active. Rooms are temporary. Leaving as host ends the session. The code is a bearer invitation without account verification. Use trusted friends only. Peer-to-peer audio and data can expose network addresses. 
-
-Select Voice off to opt in and approve the microphone prompt. Both people must enable voice to talk. Mic live turns it off and stops capture. Headphones recommended. Proximity is a local volume effect, not a privacy boundary. Audio is sent to other voice participants even at distance. Click the game if autoplay is paused. Microphone access needs HTTPS or localhost.
-
-The free public PeerJS broker handles introductions. There is no availability guarantee. Player state travels through the host; voice uses a direct mesh. STUN alone may fail on restrictive networks. If necessary, configure TURN in online.js under iceServers using credentials issued at runtime by your own backend. Do not commit permanent secrets. Smaller rooms work best on mobile.
-
-## Activities
-Space jumps, F punches. Use Map → Akhara and face the trainer. Land five hits before losing three hearts. Jump when warned. At Mango Grove follow the fruit north through the trees. Cricket is a timed batting challenge with runs shown in Friends. Each player has their own car, memories, fruit, trainer and batting attempts. Other players see movement, punches, jumps, driving and scores. There is no PvP damage or shared ball simulation.
+- game.js handles the scene, character, controls, activities, map and scoring. Negative Z is north. Coordinates use approximate metres.
+- district.js contains the new buildings and fast travel points.
+- atmosphere.js contains procedural road and tree textures, sky, lighting details and birds.
+- online.js manages main hosting, failover, custom invitations, avatar snapshots and opt-in voice. Change CAPACITY consistently across clients. Choose a new MAIN identifier for a separate public world.
+- shell.html supplies the HUD and dialogs. build.cjs bundles the page. check.cjs exercises geometry and game logic with a stub display.

@@ -1,3 +1,8 @@
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { villageAir } from "./atmosphere.js";
+import { district, destinations } from "./district.js";
+const trees = [];
+let hd = true;
 import * as T from "three";
 const $ = (id) => document.getElementById(id),
   scene = new T.Scene(),
@@ -7,12 +12,18 @@ const canvas = renderer.domElement;
 canvas.id = "world";
 document.body.append(canvas);
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.55));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, hd ? 2 : 1));
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
 resize();
+$("quality").onclick = () => {
+  hd = !hd;
+  $("quality").textContent = hd ? "HD" : "Lite";
+  renderer.shadowMap.enabled = hd;
+  resize();
+};
 onresize = resize;
 const V = T.Vector3,
   pi = Math.PI,
@@ -33,7 +44,7 @@ Object.assign(sun.shadow.camera, {
   near: 1,
   far: 140,
 });
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.normalBias = 0.035;
 const sky = new T.Mesh(
   new T.SphereGeometry(260, 32, 24),
@@ -42,8 +53,7 @@ const sky = new T.Mesh(
     uniforms: { day: { value: 1 } },
     vertexShader:
       "varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:
-      "varying vec3 v;uniform float day;void main(){vec3 d=normalize(v);vec3 c=mix(vec3(1.,.89,.69),vec3(.19,.65,.94),smoothstep(-.04,.58,d.y));float a=distance(d,normalize(vec3(-.5,.32,-1.)));c+=vec3(1.,.8,.45)*(.08/max(.05,a)+1.-smoothstep(.052,.054,a));gl_FragColor=vec4(mix(vec3(.04,.08,.18)+.12*(1.-d.y),c,day),1.);}",
+    fragmentShader: "void main(){gl_FragColor=vec4(1.);}",
   }),
 );
 scene.add(sky);
@@ -59,9 +69,13 @@ const geo = [
   batches = geo.map(() => []),
   solid = [],
   lamps = [];
+const rounded = new RoundedBoxGeometry(1, 1, 1, 2, 0.15);
 function obj(k, c, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0, parent) {
   let o = parent
-    ? new T.Mesh(geo[k], new T.MeshStandardMaterial({ color: c }))
+    ? new T.Mesh(
+        k === 0 ? rounded : geo[k],
+        new T.MeshStandardMaterial({ color: c }),
+      )
     : new T.Object3D();
   o.position.set(x, y, z);
   o.scale.set(w, h, d);
@@ -140,7 +154,13 @@ const wallMaps = [0, 1, 2].map((type) => {
   return m;
 });
 function house(x, z, angle, name, i) {
-  let h = i === 1 ? 6.6 : 3.6,
+  let h =
+      i === 1 ||
+      (z === -21 && x === 9) ||
+      (z === -9 && x === -9) ||
+      (z === 20 && x < 0)
+        ? 6.6
+        : 3.6,
     c = pick([0xd39777, 0xf9d282, 0xe9dbca, 0xbadbd4, 0xf2bfa9, 0xc47354]);
   let q = cos(angle),
     s = sin(angle),
@@ -204,6 +224,22 @@ function house(x, z, angle, name, i) {
     }
   }
 
+  if (h > 5) {
+    b(cream, 0, 3.54, 4.52, 8.4, 0.18, 1.6);
+    for (let a of [-1, 1]) {
+      b(cream, a * 3.82, 5.08, 5.15, 0.26, 3, 0.26);
+      b(cream, a * 3.82, 1.79, 5.15, 0.3, 3.44, 0.3);
+      b(iron, a * 2, 5, 4.09, 1.37, 1.39, 0.12);
+      for (let k = 0; k < 6; k++)
+        b(cream, a * 2 - 0.55 + k * 0.22, 5, 4.17, 0.048, 1.37, 0.04);
+    }
+    b(cream, 0, h, 4.73, 8.42, 0.21, 1.81);
+    b(teal, 0, 4.51, 5.15, 7.9, 0.08, 0.085);
+    for (let a = -15; a <= 15; a++)
+      b(teal, a * 0.25, 4.05, 5.15, 0.05, 0.92, 0.05);
+    for (let j = 0; j < 6; j++)
+      b(cloth[j], j * 0.86 - 2.5, 4.11, 5.27, 0.77, 1.03, 0.046);
+  }
   solid.push([x, z, 4.2, 4.2]);
   b(c, 0, h / 2, 0, 8, h, 8);
   b(0x906953, 0, 0.24, 0, 8.1, 0.48, 8.1);
@@ -211,6 +247,7 @@ function house(x, z, angle, name, i) {
   for (let j of [-1, 1]) {
     b(c, 0, h + 0.43, j * 3.94, 8, 0.76, 0.17);
     b(c, j * 3.94, h + 0.43, 0, 0.17, 0.76, 8);
+    lamps.push([X(j * 2.55, 4.067), 1.75, Z(j * 2.55, 4.067), angle]);
     b(iron, j * 2.55, 1.75, 4.02, 1.56, 1.48, 0.08);
     b(cream, j * 2.55, 2.56, 4.25, 1.95, 0.12, 0.69);
     for (let f = -0.6; f < 0.7; f += 0.3)
@@ -263,7 +300,8 @@ function house(x, z, angle, name, i) {
   }
 }
 function tree(x, z) {
-  let h = 4 + R() * 4;
+  let h = 4.4 + R() * 4;
+  trees.push([x, z, h]);
   cyl(0x775537, x, h * 0.38, z, 0.51, h * 0.76, 0.51);
   for (let j = 0; j < 13; j++) {
     let a = R() * 6.28,
@@ -301,6 +339,10 @@ for (let i = -7; i <= 7; i++)
     if (R() < 0.83) tree(x + 11, z + 10);
   }
 const roads = [
+  [-30, -32, -65, -32],
+  [58, 32, 82, 32],
+  [82, 32, 82, 62],
+  [82, 62, 60, 62],
   [0, 0, 0, 107],
   [0, 0, 0, -32],
   [0, -32, 26, -32],
@@ -378,7 +420,7 @@ for (let z of [-21, -8, 7, 20]) {
   if (z !== -21) house(-39, z, pi / 2);
 }
 for (let x of [-24, 14, 27]) house(x, 42, pi);
-for (let x of [-15, 0, 16]) house(x, -42, 0);
+for (let x of [-15, 16]) house(x, -42, 0);
 for (let z of [-27, -15, -1, 13, 26, 39, 56])
   for (let a of [-1, 1]) tree(a * (5.5 + R()), z);
 for (let i = 0; i < 15; i++) tree(-50 - R() * 24, 5 + R() * 19);
@@ -471,19 +513,21 @@ for (let z of [-18, -3, 12, 25]) {
   scene.add(lamp);
 }
 const stars = new T.BufferGeometry(),
-  points = [];
+  starVertices = [];
 for (let i = 0; i < 1200; i++) {
   let a = R() * 2 * pi,
     r = R() * 1.4;
-  points.push(180 * sin(a) * cos(r), 180 * sin(r), 180 * cos(a) * cos(r));
+  starVertices.push(180 * sin(a) * cos(r), 180 * sin(r), 180 * cos(a) * cos(r));
 }
-stars.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+stars.setAttribute("position", new T.Float32BufferAttribute(starVertices, 3));
 const starlight = new T.Points(
   stars,
   new T.PointsMaterial({ size: 0.52, fog: false }),
 );
 scene.add(starlight);
 
+district({ box, cyl, ball, sign, solid, obj, iron, cream, teal, red, pi });
+const air = villageAir({ scene, sky, roads, trees, box, ball, cyl, lamps });
 for (let [k, list] of batches.entries()) {
   let m = new T.InstancedMesh(geo[k], new T.MeshLambertMaterial(), list.length);
   list.forEach(([matrix, c], i) => {
@@ -506,6 +550,21 @@ function person(color) {
   part(2, skin, 0, 1.7, 0, 0.46, 0.52, 0.46);
   part(2, 0x291e1a, 0, 1.86, 0.02, 0.51, 0.34, 0.51);
   part(2, 0x291e1a, 0, 1.77, 0.125, 0.49, 0.34, 0.32);
+  part(1, 0xffde94, 0, 1.425, 0, 0.33, 0.067, 0.34);
+  for (let i of [-1, 1]) {
+    part(2, skin, 0.201 * i, 1.69, 0, 0.091, 0.13, 0.091);
+    for (let j = 0; j < 4; j++)
+      part(
+        2,
+        0x261e1e,
+        i * (j * 0.049 + 0.021),
+        1.91 - j * 0.011,
+        -0.1 + j * 0.04,
+        0.176,
+        0.133,
+        0.238,
+      );
+  }
   let limbs = [];
   for (let i of [-1, 1]) {
     part(0, iron, i * 0.09, 1.69, -0.203, 0.042, 0.041, 0.028);
@@ -518,6 +577,9 @@ function person(color) {
     part(0, 0x253958, 0, -0.35, 0, 0.225, 0.72, 0.25, l);
     part(0, cream, 0, -0.69, -0.05, 0.236, 0.16, 0.39, l);
     part(0, color, 0, -0.118, 0, 0.16, 0.3, 0.27, a);
+    part(1, cream, 0, -0.22, 0, 0.187, 0.05, 0.254, a);
+    part(2, skin, 0, -0.656, 0, 0.17, 0.196, 0.177, a);
+    part(0, 0x284156, 0, -0.646, -0.057, 0.255, 0.13, 0.391, l);
     part(1, skin, 0, -0.46, 0, 0.143, 0.43, 0.16, a);
   }
   p.walk = (v) =>
@@ -530,6 +592,11 @@ function person(color) {
 const hero = person(0xda3520);
 box(0x233d48, 0, 1.17, 0.22, 0.43, 0.54, 0.21, 0, 0, 0, hero);
 box(0xb3793f, 0, 1.09, 0.33, 0.35, 0.24, 0.06, 0, 0, 0, hero);
+for (let i of [-1, 1]) {
+  box(0x704628, i * 0.194, 1.215, 0.16, 0.064, 0.514, 0.22, 0, 0, 0, hero);
+  box(0xf6c89d, i * 0.11, 1.09, 0.363, 0.03, 0.12, 0.032, 0, 0, 0, hero);
+}
+box(0xf9cd74, 0, 1.329, 0.326, 0.134, 0.079, 0.025, 0, 0, 0, hero);
 const villagers = stops.map(([x, z], i) => {
   let p = person(cloth[(i + 2) % 6]);
   p.position.set(x - 2, 0.08, z);
@@ -567,12 +634,22 @@ for (let i of [-1, 1]) {
   auto(red, i * 0.7, 0.8, 1.89, 0.33, 0.25, 0.1);
   auto(iron, 0, 0.38, i * 1.9, 2, 0.17, 0.15);
 }
+auto(cream, 0, 0.713, 1.895, 0.64, 0.196, 0.04);
+auto(iron, 0, 1.02, 1.91, 0.425, 0.052, 0.04);
+for (let j of [-1, 1]) {
+  auto(teal, j * 0.86, 1.35, 0.13, 0.09, 0.74, 0.1);
+  auto(iron, j * 1.06, 1.28, -0.69, 0.29, 0.17, 0.21);
+  auto(0xffb536, j * 0.69, 0.93, 1.91, 0.33, 0.061, 0.075);
+  auto(cream, j * 0.969, 0.83, -0.06, 0.028, 0.063, 3.41);
+  auto(iron, j * 0.58, 1.845, 0.24, 0.072, 0.08, 2.26);
+  auto(iron, 0, 1.876, 0.3 + j * 0.868, 1.42, 0.065, 0.092);
+}
 const light = new T.PointLight(0xffcb78, 0, 20);
 scene.add(light);
 let x = 0,
   z = 5,
   yaw = 0,
-  pitch = 0.32,
+  pitch = 0.244,
   hour = 16,
   t = 0,
   drive = false,
@@ -615,6 +692,7 @@ function say(s) {
 }
 function act() {
   begin();
+  if (armed) arm(false);
   if (height > 0) return;
   if (bat) {
     bat = false;
@@ -655,8 +733,9 @@ $("act").onclick = act;
 const panel = $("places");
 function menu() {
   keys = {};
+  if (armed) arm(false);
   bat = false;
-  panel.innerHTML = "<h2>Kiriharapur · Travel</h2>";
+  panel.innerHTML = "<h2>Village map · Travel</h2>";
   stops.forEach(([a, b, n], i) => {
     let btn = document.createElement("button");
     btn.textContent =
@@ -690,7 +769,28 @@ function menu() {
     panel.close();
     say("F to punch • Space to dodge the counter");
   };
-  panel.append(gym, btn);
+  panel.append(gym);
+  destinations.forEach(([a, b, n, r]) => {
+    const place = document.createElement("button");
+    place.textContent = n;
+    place.onclick = () => {
+      drive = false;
+      hero.visible = true;
+      x = a;
+      z = b;
+      yaw = r;
+      pitch = 0.16;
+      panel.close();
+      until = 0;
+      if (n === "Paintball range") {
+        arm(true);
+        pitch = 0.01;
+        say("Hit all five • Drag to aim, tap or press F to fire");
+      }
+    };
+    panel.append(place);
+  });
+  panel.append(btn);
   panel.showModal();
 }
 $("menu").onclick = $("map").onclick = menu;
@@ -705,7 +805,9 @@ onkeydown = (e) => {
   }
   keys[k] = 1;
   if (!e.repeat) {
-    if (k === "f") strike();
+    if (k === "g") arm(!armed);
+    if (k === "r") reload();
+    if (k === "f") armed ? fire() : strike();
     if (k === "e") act();
     if (k === "m") menu();
     if (k === "n") $("clock").click();
@@ -723,7 +825,7 @@ for (let b of document.querySelectorAll("[data-k]")) {
 }
 canvas.onpointerdown = (e) => {
   begin();
-  drag = [e.clientX, e.clientY];
+  drag = [e.clientX, e.clientY, e.clientX, e.clientY];
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
@@ -731,11 +833,16 @@ canvas.onpointermove = (e) => {
     yaw += (e.clientX - drag[0]) * 0.007;
     pitch = T.MathUtils.clamp(
       pitch + (e.clientY - drag[1]) * 0.005,
-      0.05,
-      1.15,
+      armed ? -0.65 : 0.05,
+      armed ? 0.59 : 1.15,
     );
-    drag = [e.clientX, e.clientY];
+    drag[0] = e.clientX;
+    drag[1] = e.clientY;
   }
+};
+canvas.onpointerup = (e) => {
+  if (armed && drag && hypot(e.clientX - drag[2], e.clientY - drag[3]) < 6)
+    fire();
 };
 canvas.onlostpointercapture = () => (drag = null);
 function map() {
@@ -759,9 +866,14 @@ function map() {
     c.strokeStyle = "#f6dda7";
     c.stroke();
   }
-  for (let [a, b] of solid.slice(0, -1)) {
+  for (let [a, b, w, d] of solid) {
+    if (a === 50 && b === -65) continue;
     c.fillStyle = "#ad7151";
-    c.fillRect(a - 4, b - 4, 8, 8);
+    c.fillRect(a - w, b - d, w * 2, d * 2);
+  }
+  for (let [a, b] of destinations) {
+    c.fillStyle = "#f7faf6";
+    c.fillRect(a - 2.7, b - 2.7, 5.4, 5.4);
   }
   stops.forEach(([a, b], i) => {
     c.beginPath();
@@ -812,6 +924,176 @@ const mangoes = Array.from({ length: 8 }, (_, i) => {
   p.position.set(-60 + sin(i * 2.4) * 7, 1, 24 - i * 2.2);
   return p;
 });
+let armed = false,
+  shots = 0,
+  points = 0,
+  ammo = 12,
+  reloadAt = 0,
+  lastFire = -1,
+  lastHit = -1,
+  roundStart = 0,
+  best = 0;
+const targets = [],
+  effects = [],
+  marks = [];
+function blaster(parent) {
+  let gun = new T.Group();
+  parent.add(gun);
+  gun.position.set(0.32, 1.31, -0.64);
+  box(0x22323c, 0, -0.035, -0.14, 0.18, 0.19, 0.66, 0, 0, 0, gun);
+  box(0xfe7835, 0, 0.012, -0.26, 0.185, 0.146, 0.45, 0, 0, 0, gun);
+  cyl(iron, 0, 0, -0.6, 0.105, 0.43, 0.105, pi / 2, 0, 0, gun);
+  cyl(0xffab15, 0, 0, -0.81, 0.124, 0.1, 0.124, pi / 2, 0, 0, gun);
+  cyl(iron, 0, 0.144, -0.22, 0.085, 0.27, 0.085, 0, 0, 0, gun);
+  ball(0x1b333c, 0, 0.27, -0.22, 0.27, 0.22, 0.41, 0, 0, 0, gun);
+  box(0x00cfad, 0, 0.29, -0.22, 0.269, 0.055, 0.25, 0, 0, 0, gun);
+  gun.visible = false;
+  parent.weapon = gun;
+}
+blaster(hero);
+for (let j = 0; j < 5; j++) {
+  let p = new T.Group();
+  scene.add(p);
+  p.position.set(60 + (j - 2) * 3.1, 2.28, 48);
+  for (let i = 0; i < 5; i++)
+    cyl(
+      i % 2 ? cream : 0xd93829,
+      0,
+      0,
+      0.025 * i,
+      2.14 - i * 0.423,
+      0.05,
+      2.14 - i * 0.423,
+      pi / 2,
+      0,
+      0,
+      p,
+    );
+  targets.push(p);
+}
+function arm(value) {
+  if (drive || bat) {
+    if (value) say("Step out of the car or finish batting first");
+    value = false;
+  }
+  armed = value;
+  hero.weapon.visible = value;
+  $("reticle").hidden = $("ammo").hidden = $("reload").hidden = !value;
+  $("gun").textContent = value ? "Holster" : "Paint gun";
+  $("hit").textContent = value ? "Fire" : "Punch";
+  if (value) {
+    pitch = 0.09;
+    say("Aim with drag • Fire with F or tap the view");
+  } else pitch = 0.26;
+}
+function reload() {
+  if (armed && ammo < 12 && !reloadAt) reloadAt = t + 1.15;
+}
+function splat(from, to, local) {
+  let line = new T.Line(
+    new T.BufferGeometry().setFromPoints([from, to]),
+    new T.LineBasicMaterial({ color: 0x79ffed, transparent: true }),
+  );
+  scene.add(line);
+  effects.push({ line, death: t + 0.14 });
+  if (local && from.distanceTo(to) < 53) {
+    let m = new T.Mesh(
+      geo[2],
+      new T.MeshBasicMaterial({
+        color: [0xff4c83, 0x14e4c2, 0xffbe28][shots % 3],
+      }),
+    );
+    m.scale.setScalar(0.27);
+    m.position.copy(to);
+    scene.add(m);
+    marks.push(m);
+    if (marks.length > 30) {
+      let old = marks.shift();
+      scene.remove(old);
+      old.material.dispose();
+    }
+  }
+}
+function fire() {
+  if (!armed || reloadAt || t - lastFire < 0.19) return;
+  if (!ammo) {
+    reload();
+    return;
+  }
+  begin();
+  lastFire = t;
+  shots++;
+  ammo--;
+  let ray = new T.Raycaster();
+  ray.setFromCamera({ x: 0, y: 0 }, camera);
+  let from = hero.weapon.localToWorld(new V(0, 0, -0.87)),
+    limit = ray.ray.origin.distanceTo(from) + 54;
+  const point = new V(),
+    obstacle = new T.Box3();
+  for (let [a, b, w, d] of solid) {
+    obstacle.min.set(a - w, 0, b - d);
+    obstacle.max.set(a + w, 5, b + d);
+    if (ray.ray.intersectBox(obstacle, point))
+      limit = Math.min(limit, point.distanceTo(ray.ray.origin));
+  }
+  if (ray.ray.direction.y < 0)
+    limit = Math.min(limit, (ray.ray.origin.y - 0.11) / -ray.ray.direction.y);
+  let result = ray.intersectObjects(
+    targets.filter((m) => m.visible),
+    true,
+  )[0];
+  if (result && result.distance < limit) {
+    let target = result.object.parent;
+    if (targets.every((o) => o.visible)) roundStart = t;
+    let value = result.point.distanceTo(target.position) < 0.39 ? 30 : 10;
+    points += value;
+    target.visible = false;
+    lastHit = t;
+    limit = result.distance;
+    say(value === 30 ? "Bullseye  +30" : "Target hit  +10");
+    if (targets.every((o) => !o.visible)) {
+      let elapsed = +(t - roundStart).toFixed(1);
+      best = best ? Math.min(best, elapsed) : elapsed;
+      say("All five • " + elapsed + "s • Best " + best + "s");
+    }
+  }
+  splat(from, ray.ray.at(limit, new V()), true);
+  if (!ammo) reload();
+}
+function weapons() {
+  if (reloadAt && t >= reloadAt) {
+    ammo = 12;
+    reloadAt = 0;
+  }
+  if (armed) {
+    hero.punch(0.95);
+    hero.weapon.rotation.x = -(pitch - 0.04) + Math.max(0, 0.16 - t + lastFire);
+    $("ammo").textContent =
+      (reloadAt ? "Reloading…" : ammo + " / 12") + "   ·   " + points + " pts";
+    $("reticle").classList.toggle("on", t - lastHit < 0.28);
+  }
+  if (t - lastHit > 2 && targets.every((o) => !o.visible)) {
+    targets.forEach((o) => (o.visible = true));
+    for (let m of marks) {
+      scene.remove(m);
+      m.material.dispose();
+    }
+    marks.length = 0;
+  }
+  for (let i = effects.length - 1; i >= 0; i--) {
+    let { line, death } = effects[i];
+    line.material.opacity = (death - t) / 0.14;
+    if (t > death) {
+      scene.remove(line);
+      line.geometry.dispose();
+      line.material.dispose();
+      effects.splice(i, 1);
+    }
+  }
+}
+$("gun").onclick = () => arm(!armed);
+$("reload").onclick = reload;
+
 function jump() {
   begin();
   if (!drive && !bat && !height) velocity = 7;
@@ -836,7 +1118,7 @@ function strike() {
   }
 }
 $("jump").onclick = jump;
-$("hit").onclick = strike;
+$("hit").onclick = () => (armed ? fire() : strike());
 function updateActivities(dt) {
   velocity -= 18 * dt;
   height = Math.max(0, height + velocity * dt);
@@ -894,7 +1176,9 @@ function updateActivities(dt) {
     p.position.lerp(new V(s.x, 0.09 + s.height, s.z), Math.min(1, dt * 15));
     p.rotation.y = -s.yaw;
     body.walk(s.walk ? sin(t * 11) * 0.55 : 0);
-    body.punch(+s.punch || 0);
+    body.punch(s.armed ? 0.95 : +s.punch || 0);
+    body.weapon.visible = s.armed;
+    body.weapon.rotation.x = -s.aim;
     tag.position.copy(p.position);
     tag.position.y += 2.42;
   }
@@ -902,7 +1186,7 @@ function updateActivities(dt) {
 function shirt(p, c) {
   p.children[0].material.color.setHex(c);
   for (let l of p.children)
-    if (l.isGroup && l.children[0].geometry === geo[0] && l.position.y > 1)
+    if (l.isGroup && l.children[0].geometry === rounded && l.position.y > 1)
       l.children[0].material.color.setHex(c);
 }
 $("shirt").onchange = () => shirt(hero, +$("shirt").value);
@@ -919,8 +1203,25 @@ function receive(players, owner) {
   if (owner) {
     hour = owner.hour;
     if (!remotes.size && hypot(owner.x - x, owner.z - z) < 1.5) {
-      x = -1.5;
-      z += 1.2;
+      const spots = [
+        [-1.55, 1.5],
+        [1.6, 1.5],
+        [-1.55, 3.5],
+        [1.6, 3.5],
+        [0, 5],
+        [-2, 5.7],
+        [2, 5.7],
+      ];
+      let [dx, dz] =
+        spots.find(([dx, dz]) =>
+          [...players.values()].every(
+            (p) => hypot(p.x - x - dx, p.z - z - dz) > 1,
+          ),
+        ) || spots[0];
+      if (!drive && hypot(x, z - 5) < 2) {
+        x += dx;
+        z += dz;
+      }
     }
   }
   for (let id of remotes.keys()) if (!players.has(id)) remove(id);
@@ -935,6 +1236,7 @@ function receive(players, owner) {
       tex.colorSpace = T.SRGBColorSpace;
       let tag = new T.Sprite(new T.SpriteMaterial({ map: tex }));
       tag.scale.set(2.7, 0.45, 1);
+      blaster(body);
       scene.add(tag, vehicle);
       body.position.set(s.x, 0.09, s.z);
       remotes.set(id, { body, vehicle, tag, c });
@@ -950,6 +1252,16 @@ function receive(players, owner) {
       g.fillText(s.name + " · " + s.score, 192, 45, 370);
       r.tag.material.map.needsUpdate = true;
     }
+    if (r.state && s.shot !== r.state.shot && s.armed) {
+      let from = new V(s.x, 1.42 + s.height, s.z);
+      splat(
+        from,
+        from
+          .clone()
+          .addScaledVector(new V(sin(s.yaw), -s.aim, -cos(s.yaw)), 19),
+        false,
+      );
+    }
     shirt(r.body, s.color);
     r.state = s;
   }
@@ -962,6 +1274,10 @@ online(
     height,
     hour,
     score,
+    armed,
+    shot: shots,
+    aim: pitch,
+    points,
     drive,
     punch,
     walk: !!(keys.w || keys.s || keys.arrowup || keys.arrowdown),
@@ -1020,13 +1336,15 @@ function frame(now) {
   p.rotation.y = -yaw;
   hero.walk(f && !bat ? sin(t * 11) * 0.58 : 0);
   hero.punch(punch);
+  weapons();
+  air(t, day, hd);
   villagers.forEach((p, i) => {
     p.position.z = stops[i][1] + sin(t * 0.8 + i) * 1.65;
     p.walk(0.24 * sin(t * 5));
     p.rotation.y = Math.atan2(p.position.x - x, p.position.z - z);
   });
   near = stops.findIndex(([a, b]) => hypot(a - x, b - z) < 6);
-  let dist = drive ? 8 : 5.3;
+  let dist = drive ? 8 : armed ? 3.4 : 5.3;
   for (let i = 0.6; i < dist; i += 0.2)
     if (
       solid.some(
@@ -1044,8 +1362,20 @@ function frame(now) {
     z + dist * cos(yaw),
   );
   camera.lookAt(x + sin(yaw) * 2, 1.28 + height * 0.65, z - cos(yaw) * 2);
+  if (armed) {
+    camera.position.set(
+      x - dist * sin(yaw) + 0.67 * cos(yaw),
+      Math.max(0.4, 1.69 + height + pitch * dist),
+      z + dist * cos(yaw) + 0.67 * sin(yaw),
+    );
+    camera.lookAt(
+      x + sin(yaw) * 12,
+      1.69 + height - 12 * pitch,
+      z - cos(yaw) * 12,
+    );
+  }
   sky.position.copy(camera.position);
-  sun.position.set(x - 35, 49, z - 28);
+  sun.position.set(x - 39, 31 + day * 10, z - 22);
   sun.target.position.set(x, 0, z);
   $("clock").textContent =
     (night ? "☾ " : "☀ ") +
@@ -1073,8 +1403,15 @@ function frame(now) {
       ? line
       : innerWidth < 800
         ? "Drag to turn • Hold ▲ to move"
-        : "W S Move · A D Turn · E Action · Space Jump · F Punch";
+        : "W S Move  ·  A D Turn  ·  Drag to look  ·  M Map";
   if (t > until && !bat && hint) $("tip").textContent = hint;
+  if (armed && t > until)
+    $("tip").textContent =
+      innerWidth < 800
+        ? "Drag to aim · Tap to fire"
+        : "Drag to aim · Tap or F to fire · R to reload";
+  if (!armed && hypot(x + 5.8, z + 28) < 3.7 && t > until)
+    $("tip").textContent = "Chai junction · Map opens the new range";
   map();
   renderer.render(scene, camera);
 }

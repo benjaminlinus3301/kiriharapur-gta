@@ -1,263 +1,538 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <title>Kiriharapur • Warsu's Summer</title>
+    <title>Kiriharapur Online • Warsu's Summer</title>
     <meta charset="utf-8" />
     <meta
+      name="description"
+      content="Roam Kiriharapur with friends, from the cricket ground to the village bazaar."
+    />
+    <meta
       name="viewport"
-      content="width=device-width,initial-scale=1,user-scalable=no"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
     />
     <style>
       * {
         box-sizing: border-box;
-        user-select: none;
-        touch-action: none;
       }
       body {
         margin: 0;
-        background: #172422;
-        color: white;
-        font: 600 14px Arial;
+        min-height: 100dvh;
         overflow: hidden;
+        color: #fffaf1;
+        background: #183135;
+        font:
+          600 15px/1.35 system-ui,
+          sans-serif;
+        user-select: none;
+        touch-action: manipulation;
       }
       #world {
         position: absolute;
         inset: 0;
-        z-index: -1;
+        z-index: 0;
+        touch-action: none;
+      }
+      body:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          #14212d63,
+          transparent 23%,
+          transparent 72%,
+          #151d254d
+        );
+        z-index: 1;
       }
       header,
       nav,
-      footer {
+      footer,
+      #map,
+      #tip,
+      #ammo,
+      #reticle,
+      #pad,
+      #goal {
         position: absolute;
-        display: flex;
-        align-items: center;
-        gap: 9px;
+        z-index: 2;
       }
       header {
+        top: 3.6%;
         left: 3%;
-        top: 4%;
-        display: block;
-        text-shadow: 0 2px 8px #273130;
-      }
-      small {
-        font: bold 11px Arial;
-        letter-spacing: 3px;
+        text-shadow: 0 2px 10px #14262680;
+        pointer-events: none;
       }
       h1 {
-        font: italic bold clamp(27px, 4vw, 52px) Georgia;
-        margin: 3px 0;
+        font: italic 900 clamp(32px, 3.8vw, 56px)/1 Georgia;
+        letter-spacing: -1.8px;
+        margin: 4px 0;
       }
-      nav {
-        right: 3%;
-        top: 4%;
+      small {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        letter-spacing: 3.2px;
+        font-weight: 800;
+        color: #fff2cd;
+      }
+      small:before {
+        content: "";
+        display: block;
+        width: 29px;
+        height: 3px;
+        background: #ffc252;
       }
       button,
-      #tip,
-      #goal {
+      input,
+      select {
         font: inherit;
-        background: #182422df;
-        color: #fff9e6;
-        border: 1px solid #ffffff47;
-        border-radius: 24px;
+        border: 0;
+        color: inherit;
+      }
+      button {
+        background: #122328e8;
+        box-shadow:
+          inset 0 0 0 1px #ffffff2e,
+          0 3px 10px #17283226;
         padding: 12px 16px;
         cursor: pointer;
+        font-size: 14px;
+        line-height: 1.2;
+        border-radius: 13px;
+        white-space: nowrap;
+        touch-action: manipulation;
       }
-      button:hover,
-      #act {
-        background: #ffcd62;
-        color: #252420;
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        cursor: default;
+      }
+      nav,
+      footer {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        right: 3%;
+      }
+      nav {
+        top: 4%;
       }
       footer {
         bottom: 5%;
-        right: 3%;
+        align-items: end;
+      }
+      nav button {
+        border-radius: 26px;
+      }
+      #friends,
+      #act,
+      #create {
+        background: #ffc75a;
+        color: #202722;
+      }
+      #friends:before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 7px;
+        border-radius: 10px;
+        background: #885129;
+      }
+      #friends.joined:before {
+        background: #217541;
+      }
+      #mic.live {
+        background: #ac4026;
+      }
+      #goal {
+        left: 3%;
+        top: calc(3.6% + clamp(75px, 6.8vw, 91px));
+        color: white;
+        font-size: 14px;
+        text-shadow: 0 1px 5px #161815;
+        background: #132227c7;
+        border-radius: 7px;
+        padding: 7px 12px;
+      }
+      #goal::first-letter {
+        color: #ffcc57;
       }
       #map {
-        position: absolute;
         left: 3%;
         bottom: 5%;
-        border: 4px solid #fff8dd;
+        width: clamp(126px, 14vw, 200px);
+        border: 4px solid #fffae2;
         border-radius: 50%;
-        box-shadow: 0 3px 14px #0005;
-        width: clamp(110px, 15vw, 186px);
+        outline: 5px solid #142528ae;
+        box-shadow: 0 5px 18px #161e1f59;
         cursor: pointer;
       }
       #tip,
-      #goal {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-        text-align: center;
+      #ammo {
         pointer-events: none;
-      }
-      #goal {
-        top: 5%;
-        color: #ffd979;
+        text-align: center;
+        text-shadow: 0 1px 3px #132225;
       }
       #tip {
-        bottom: 6%;
-        font-size: 13px;
+        bottom: 5%;
+        left: 21%;
+        max-width: 32%;
+        background: #132328d9;
+        border-radius: 10px;
+        font-size: 14px;
+        padding: 10px 15px;
+        font-weight: 500;
+      }
+      #ammo {
+        right: 3%;
+        bottom: calc(5% + 72px);
+        font-size: 20px;
+        font-weight: 800;
+        white-space: pre;
+        color: #ffda82;
+      }
+      #reticle {
+        pointer-events: none;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border: 2px solid white;
+        box-shadow:
+          0 0 0 1px #0007,
+          inset 0 0 0 1px #0007;
+        border-radius: 50%;
+        width: 27px;
+        height: 27px;
+      }
+      #reticle:after {
+        content: "";
+        position: absolute;
+        inset: 9px;
+        border-radius: 50%;
+        background: white;
+      }
+      #reticle.on {
+        border-color: #60ff9e;
+        transform: translate(-50%, -50%) scale(1.35);
       }
       #pad {
         display: none;
       }
+      footer button {
+        min-width: 66px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 12px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      footer button:before {
+        content: attr(data-key);
+        display: grid;
+        place-content: center;
+        height: 18px;
+        min-width: 21px;
+        font-size: 11px;
+        padding: 1px 5px;
+        color: #ffda8a;
+        background: #ffffff18;
+        border: 1px solid #fff3;
+        border-radius: 5px;
+      }
+      #act:before {
+        background: #23251520;
+        border-color: #0002;
+        color: #393321;
+      }
       dialog {
-        background: #20312f;
-        border: none;
-        border-radius: 16px;
-        color: white;
-        max-height: 85%;
-        max-width: 92%;
+        border: 1px solid #ffffff3b;
+        color: #fdf9ea;
+        background: linear-gradient(145deg, #203834, #102329);
+        padding: 25px;
+        border-radius: 22px;
+        box-shadow: 0 12px 60px #11283266;
+        max-height: 90dvh;
+        width: min(460px, 94vw);
+        overflow: auto;
+        touch-action: pan-y;
+        font-size: 15px;
+      }
+      dialog::backdrop {
+        background: #0919248a;
+        backdrop-filter: blur(4px);
+      }
+      h2 {
+        font: italic bold 29px Georgia;
+        margin: 0 0 14px;
       }
       dialog button {
         display: block;
+        margin: 8px 0;
         width: 100%;
-        margin: 6px 0;
+        background: #ffffff0c;
+        white-space: normal;
       }
-      dialog::backdrop {
-        background: #07171180;
+      #places {
+        width: min(605px, 94vw);
       }
-      @media (max-width: 930px), (pointer: coarse) {
-        #goal {
-          top: 17%;
-          font-size: 11px;
-          padding: 7px 12px;
+      #places[open] {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      #places button {
+        margin: 0;
+      }
+      #places h2,
+      #places button:last-child {
+        grid-column: 1/-1;
+      }
+      #places button:nth-last-child(2),
+      #main {
+        background: #266860;
+      }
+      #status,
+      #roster {
+        color: #ffda8a;
+        white-space: pre-line;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      #status {
+        margin-bottom: 12px;
+      }
+      label {
+        font-size: 14px;
+      }
+      input,
+      select {
+        background: #f7f1de;
+        color: #233537;
+        width: 100%;
+        padding: 10px;
+        margin: 5px 0 9px;
+        user-select: text;
+        border-radius: 10px;
+        touch-action: auto;
+        font-size: 16px;
+      }
+      #room,
+      #code {
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      p {
+        font-size: 13px;
+        color: #d7ddd6;
+        font-weight: 500;
+      }
+      #back {
+        background: #fff1c9;
+        color: #213128;
+      }
+      @media (hover: hover) {
+        button:not(:disabled):hover {
+          background: #ffdb8b !important;
+          color: #19312a;
         }
+      }
+      @media (max-width: 1190px) {
         #tip {
-          bottom: 29%;
-          width: 80%;
+          bottom: calc(5% + 85px);
+          max-width: 45%;
+          left: 50%;
+          transform: translateX(-50%);
+        }
+        nav {
+          gap: 5px;
         }
         button {
-          padding: 10px;
-          font-size: 12px;
+          padding: 11px 12px;
         }
-        #map {
-          bottom: 24%;
-          width: 86px;
+        header {
+          top: 3%;
         }
+      }
+      @media (pointer: coarse), (max-width: 920px) {
         #pad {
           display: grid;
-          position: absolute;
-          bottom: 3%;
+          grid-template-columns: repeat(3, 46px);
+          gap: 4px;
           left: 3%;
-          grid-template-columns: repeat(3, 43px);
-          gap: 3px;
+          bottom: 4%;
+        }
+        #pad button {
+          height: 46px;
+          touch-action: none;
+        }
+        #map {
+          bottom: calc(4% + 117px);
+          width: 94px;
+        }
+        footer {
+          bottom: 4%;
+          max-width: 244px;
+          flex-wrap: wrap-reverse;
+          justify-content: flex-end;
+          gap: 5px;
+        }
+        footer button {
+          min-width: 57px;
+          height: 44px;
+          font-size: 13px;
+          padding: 8px 11px;
+        }
+        footer button:before {
+          display: none;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 11px;
+        }
+        #tip {
+          bottom: calc(4% + 113px);
+          max-width: 54%;
+          width: max-content;
+          font-size: 13px;
+        }
+        #ammo {
+          bottom: calc(4% + 110px);
+          font-size: 16px;
+        }
+        #goal {
+          font-size: 12px;
+          top: 86px;
+        }
+        h1 {
+          font-size: 32px;
+        }
+      }
+      @media (max-width: 780px) {
+        nav {
+          top: 81px;
+          left: 3%;
+          right: 3%;
+          gap: 4px;
+          flex-wrap: wrap;
+        }
+        #goal {
+          right: 3%;
+          left: auto;
+          top: 4%;
+        }
+        nav button {
+          font-size: 12px;
+          padding: 10px;
+        }
+        #tip {
+          bottom: calc(4% + 125px);
+          left: 60%;
+          max-width: 56%;
+        }
+        #ammo {
+          bottom: calc(4% + 202px);
+        }
+        footer {
+          max-width: calc(94% - 154px);
+        }
+      }
+      @media (max-width: 470px) {
+        h1 {
+          font-size: 27px;
+        }
+        small {
+          font-size: 9px;
+          letter-spacing: 2px;
+        }
+        nav {
+          top: 75px;
+        }
+        #goal {
+          padding: 7px;
+          font-size: 11px;
+        }
+        #pad {
+          grid-template-columns: repeat(3, 39px);
         }
         #pad button {
           height: 43px;
         }
         footer {
-          flex-direction: column;
+          max-width: calc(94% - 132px);
         }
-        small {
-          font-size: 9px;
-        }
-        nav {
-          gap: 3px;
-        }
-      }
-
-      #lobby {
-        width: 360px;
-        padding: 24px;
-        line-height: 1.5;
-      }
-      dialog,
-      dialog * {
-        touch-action: pan-y;
-      }
-      dialog input,
-      dialog select {
-        display: block;
-        padding: 10px;
-        width: 100%;
-        user-select: text;
-        border-radius: 8px;
-        font: inherit;
-        border: 0;
-        margin: 5px 0 10px;
-      }
-      #status,
-      #roster {
-        white-space: pre-line;
-        color: #ffda87;
-      }
-      #mic.live {
-        background: #bb3925;
-      }
-      #tip {
-        bottom: 15%;
-        max-width: 48%;
-        width: max-content;
-      }
-      #goal {
-        top: 13%;
-      }
-      #code {
-        letter-spacing: 3px;
-      }
-      #create {
-        background: #ffd078;
-        color: #213530;
-      }
-      @media (max-width: 930px), (pointer: coarse) {
-        footer {
-          gap: 3px;
-          bottom: 2%;
-        }
-        #tip {
-          bottom: 5%;
-          max-width: 44%;
-          font-size: 11px;
-          padding: 7px;
-        }
-        #goal {
-          top: 19%;
+        footer button {
+          padding: 6px 9px;
+          min-width: 52px;
+          font-size: 12px;
+          height: 39px;
         }
         #map {
-          bottom: 32%;
-        }
-        header {
-          top: 2%;
-        }
-        nav {
-          top: 2%;
-        }
-      }
-      @media (max-width: 640px) {
-        nav {
-          top: 10%;
-          left: 3%;
-          right: auto;
-        }
-        #goal {
-          top: 18%;
+          width: 76px;
         }
         #tip {
-          bottom: 30%;
-          max-width: 48%;
-        }
-        h1 {
-          font-size: 23px;
+          bottom: calc(4% + 139px);
         }
       }
-      @media (max-height: 480px) {
+      @media (max-height: 510px) {
         header {
           display: none;
         }
         nav {
-          top: 2%;
-          left: 2%;
+          top: 3%;
+          left: auto;
+          right: 2%;
         }
         #goal {
-          top: 15%;
+          top: 3%;
+          left: 2%;
+          right: auto;
         }
         #tip {
           bottom: 3%;
-          max-width: 37%;
+          left: 46%;
+          max-width: 31%;
+          font-size: 11px;
         }
         #map {
-          bottom: 35%;
-          width: 70px;
+          width: 65px;
+        }
+        #ammo {
+          bottom: calc(4% + 102px);
+        }
+      }
+      @media (max-width: 520px) and (min-height: 511px) {
+        #map {
+          bottom: calc(4% + 150px);
+        }
+        #tip {
+          bottom: calc(4% + 150px);
+        }
+        #ammo {
+          bottom: calc(4% + 216px);
+        }
+      }
+      @media (max-width: 920px) and (max-height: 510px) {
+        #tip {
+          bottom: 3%;
+          left: 44%;
+          max-width: 29%;
+        }
+        #goal {
+          top: 14%;
+          left: 2%;
+          right: auto;
+        }
+        nav {
+          left: 2%;
         }
       }
     </style>
@@ -268,16 +543,29 @@
       <h1>Kiriharapur</h1>
     </header>
     <nav>
-      <button id="clock"></button><button id="music">♫ Off</button
-      ><button id="menu">Map</button> <button id="friends">Friends</button
-      ><button hidden id="mic">Voice off</button>
+      <button id="clock" title="Change time"></button
+      ><button id="quality" title="Switch graphics quality">HD</button
+      ><button id="music">♫ Off</button><button id="menu">Map</button
+      ><button
+        id="friends"
+        aria-label="Main server and custom rooms"
+        title="Main server and custom rooms"
+      >
+        Main …</button
+      ><button id="mic" hidden>Voice off</button>
     </nav>
     <div id="goal"></div>
-    <canvas id="map" width="320" height="320"></canvas>
+    <canvas id="map" width="320" height="320" aria-label="Minimap"></canvas>
     <div id="tip"></div>
+    <div hidden id="reticle"></div>
+    <div hidden id="ammo"></div>
     <footer>
-      <button id="jump">Jump</button><button id="hit">Punch</button
-      ><button id="run">Run</button><button id="act"></button>
+      <button id="run" data-key="Shift">Run</button
+      ><button id="jump" data-key="Space">Jump</button
+      ><button id="gun" data-key="G">Paint gun</button
+      ><button id="reload" data-key="R" hidden>Reload</button
+      ><button id="hit" data-key="F">Punch</button
+      ><button id="act" data-key="E"></button>
     </footer>
     <div id="pad">
       <i></i><button data-k="w">▲</button><i></i><button data-k="a">◀</button
@@ -285,7 +573,7 @@
     </div>
     <dialog id="places"></dialog>
     <dialog id="lobby">
-      <h2>Play with friends</h2>
+      <h2>Play online</h2>
       <div id="status">Solo mode</div>
       <label>Your name<input id="nick" maxlength="16" value="Warsu" /></label>
       <label
@@ -296,26 +584,31 @@
           <option value="4299089">Mango green</option>
         </select></label
       >
+      <button id="main">Main server · Join without code</button>
       <section id="setup">
-        <button id="create">Create room</button>
+        <button id="create">Create custom room</button>
         <input
           id="room"
           placeholder="12-character room code"
           maxlength="12"
           aria-label="Room code"
-        /><button id="join">Join room</button>
+        /><button id="join">Join custom room</button>
       </section>
       <section id="connected" hidden>
-        <input readonly id="code" aria-label="Share code" /><button id="copy">
-          Copy code
-        </button>
+        <section id="invite">
+          <input readonly id="code" aria-label="Share code" /><button id="copy">
+            Copy code
+          </button>
+          <button id="link">Copy invite link</button>
+        </section>
         <div id="roster"></div>
-        <button id="leave">Leave room</button>
+        <button id="leave">Leave · Play solo</button>
       </section>
       <p>
-        Up to 8 players. Share codes only with friends. Direct connections can
-        reveal your IP. Voice is optional and fades with distance. Keep the host
-        tab open.
+        8 players per room. The main village is public. Share custom codes only
+        with friends. Direct connections can reveal your IP. Voice starts off.
+        When enabled, everyone using voice receives it. Distance changes
+        playback volume. Keep the host tab open.
       </p>
       <button id="back">Back to village</button>
     </dialog>

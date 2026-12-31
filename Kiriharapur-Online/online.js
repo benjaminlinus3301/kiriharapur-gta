@@ -1,7 +1,18 @@
 import { Peer } from "peerjs";
 // The public PeerJS broker exchanges connection details. Gameplay travels over WebRTC.
-export function online(snapshot, receive, reset, notify) {
-  const $ = (id) => document.getElementById(id),
+export const CAPACITY = 8;
+const MAIN = "kiriharapur-benjaminlinus3301-v3-main";
+export function online(snapshot, receive, reset, notify, options = {}) {
+  const broker = options.broker || {
+    config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
+  };
+  let main = true,
+    retry,
+    retries = 0,
+    quitting = false,
+    lastPacket = 0;
+
+  const $ = options.node || ((id) => document.getElementById(id)),
     dlg = $("lobby"),
     links = new Map(),
     players = new Map(),
@@ -35,6 +46,7 @@ export function online(snapshot, receive, reset, notify) {
     $("mic").classList.remove("live");
   }
   function leave(reason) {
+    clearTimeout(retry);
     let old = peer;
     peer = null;
     ready = false;
@@ -44,15 +56,20 @@ export function online(snapshot, receive, reset, notify) {
     links.clear();
     players.clear();
     reset();
+    $("main").disabled = false;
     $("setup").hidden = false;
+    $("code").value = "";
+    $("invite").hidden = true;
     $("connected").hidden = true;
     $("mic").hidden = true;
-    $("friends").textContent = "Friends";
+    $("friends").textContent = reason === "Main full" ? "Main full" : "Offline";
+    $("friends").classList.remove("joined");
     $("clock").disabled = false;
     status(reason || "Solo mode");
     $("roster").textContent = "";
   }
   function voice(call) {
+    if (!call) return;
     let id = call.peer;
     if (!mic || !players.has(id) || calls.has(id)) {
       call.close();
@@ -103,83 +120,160 @@ export function online(snapshot, receive, reset, notify) {
   function show() {
     ready = true;
     clearTimeout(timer);
-    $("setup").hidden = true;
+    $("setup").hidden = !main;
     $("connected").hidden = false;
     $("mic").hidden = false;
     $("clock").disabled = !leader;
-    status((leader ? "Hosting " : "Joined ") + code);
+    retries = 0;
+    lastPacket = Date.now();
+    $("friends").classList.add("joined");
+    $("invite").hidden = main;
+    status(
+      main
+        ? "Main server · open village"
+        : leader
+          ? "Custom room · hosting"
+          : "Custom room · joined",
+    );
+    $("main").disabled = main;
     $("code").value = code;
   }
   function attach(c, p) {
     links.set(c.peer, c);
+    let last = Date.now();
+    c.lastSeen = () => last;
     c.on("open", () => {
-      if (!leader) c.send(snapshot());
+      if (p === peer && !leader) c.send(snapshot());
     });
     c.on("data", (d) => {
-      if (p !== peer) return;
+      if (p !== peer || links.get(c.peer) !== c) return;
+      last = Date.now();
       if (leader) {
-        if (valid(d)) players.set(c.peer, d);
-      } else if (d === "full") leave("Room full");
-      else if (
+        if (valid(d)) players.set(c.peer, clean(d));
+      } else if (d === "full") {
+        if (main) retryMain("Main full", 15000);
+        else leave("Custom room full");
+      } else if (
         Array.isArray(d) &&
-        d.length <= 8 &&
+        d.length <= CAPACITY &&
+        d.every(
+          (e) => Array.isArray(e) && typeof e[0] === "string" && valid(e[1]),
+        ) &&
         d.some(([id]) => id === host)
       ) {
+        lastPacket = Date.now();
         players.clear();
         for (let [id, state] of d)
-          if (id !== peer.id && valid(state)) players.set(id, state);
+          if (id !== peer.id && valid(state)) players.set(id, clean(state));
         if (!ready) {
           show();
-          dlg.close();
-          notify("Connected to village");
+          if (!main) dlg.close();
         }
       }
     });
     function drop() {
-      if (p !== peer) return;
+      if (p !== peer || links.get(c.peer) !== c) return;
       links.delete(c.peer);
       players.delete(c.peer);
       stopCall(c.peer);
-      if (!leader) leave("Host left the room");
+      if (!leader) disconnected("Host left the room");
     }
     c.on("close", drop);
     c.on("error", drop);
+  }
+  function clean(s) {
+    const { name, x, z, height, hour, color, score, yaw } = s;
+    return {
+      name,
+      x,
+      z,
+      height,
+      hour,
+      color,
+      score,
+      yaw,
+      voice: s.voice === true,
+      walk: !!s.walk,
+      drive: !!s.drive,
+      punch: +!!s.punch,
+      armed: !!s.armed,
+      shot: Number.isSafeInteger(s.shot) ? s.shot : 0,
+      aim: Number.isFinite(s.aim) ? Math.max(-1, Math.min(1, s.aim)) : 0,
+      points: Number.isSafeInteger(s.points) ? s.points : 0,
+    };
   }
   function valid(s) {
     return (
       s &&
       typeof s.name === "string" &&
       s.name.length <= 16 &&
+      Math.abs(s.x) < 150 &&
+      Math.abs(s.z) < 150 &&
+      s.height >= 0 &&
+      s.height < 10 &&
+      s.hour >= 0 &&
+      s.hour < 24 &&
       [s.x, s.z, s.yaw, s.height, s.hour, s.color, s.score].every(
         Number.isFinite,
       )
     );
   }
-  function start(create) {
-    if (peer) return;
-    leader = create;
-    code = create
-      ? Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) =>
-          b.toString(16).padStart(2, "0"),
-        )
-          .join("")
-          .toUpperCase()
-      : $("room").value.trim().toUpperCase();
-    if (!/^[A-F0-9]{12}$/.test(code)) {
+
+  function retryMain(msg, ms = 1200 + Math.random() * 2000) {
+    leave(msg);
+    if (quitting) return;
+    $("connected").hidden = false;
+    $("friends").textContent = msg === "Main full" ? "Main full" : "Retry main";
+    $("main").disabled = false;
+    status(msg + " · auto-retry on. Play solo or start a custom room.");
+    retry = setTimeout(() => start("main"), ms);
+  }
+  function disconnected(reason) {
+    if (main)
+      retryMain(
+        reason,
+        Math.min(30000, Math.pow(2, ++retries) * 1200) + Math.random() * 1200,
+      );
+    else leave(reason);
+  }
+  function start(mode) {
+    let value = $("room").value.trim().toUpperCase();
+    if (mode === "join" && !/^[A-F0-9]{12}$/.test(value)) {
       status("Enter the 12-character room code");
       return;
     }
-    host = "kiriharapur-v2-" + code;
-    status("Connecting…");
-    $("setup").hidden = true;
+    leave();
+    main = mode === "main";
+    code = main
+      ? ""
+      : mode === "create"
+        ? Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) =>
+            b.toString(16).padStart(2, "0"),
+          )
+            .join("")
+            .toUpperCase()
+        : value;
+    host = main ? MAIN : "kiriharapur-v3-" + code;
+    $("friends").textContent = main ? "Main …" : "Custom …";
+    $("main").disabled = main;
     $("connected").hidden = false;
-    const p = (peer = new Peer(leader ? host : undefined, {
-      config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
-    }));
-    timer = setTimeout(
-      () => leave("Connection timed out. Check the code and network."),
-      24000,
-    );
+    $("setup").hidden = !main;
+    status(main ? "Joining main server…" : "Connecting to custom room…");
+    connect(mode !== "join");
+  }
+  function connect(tryHost) {
+    leader = tryHost;
+    let p;
+    try {
+      p = peer = new Peer(leader ? host : undefined, broker);
+    } catch {
+      disconnected("WebRTC unavailable");
+      return;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (peer === p) disconnected("Connection timed out");
+    }, 16000);
     p.on("open", () => {
       if (peer !== p) return;
       if (leader) show();
@@ -190,7 +284,7 @@ export function online(snapshot, receive, reset, notify) {
         c.close();
         return;
       }
-      if (links.size >= 7) {
+      if (links.size >= CAPACITY - 1) {
         c.on("open", () => {
           c.send("full");
           setTimeout(() => c.close(), 500);
@@ -209,24 +303,51 @@ export function online(snapshot, receive, reset, notify) {
     });
     p.on("error", (err) => {
       if (peer !== p) return;
-      if (!ready) leave("Cannot connect • " + err.type);
+      if (main && !ready && leader && err.type === "unavailable-id") {
+        peer = null;
+        p.destroy();
+        connect(false);
+        return;
+      }
+      if (!ready) disconnected("Cannot connect · " + err.type);
       else notify("Network • " + err.type);
     });
     p.on("disconnected", () => {
-      if (peer === p)
-        leave("Signaling disconnected. Recreate or rejoin the room.");
+      if (peer === p) disconnected("Signaling disconnected");
     });
   }
   setInterval(() => {
     if (!peer || !ready) return;
+    if (!leader && Date.now() - lastPacket > 16000) {
+      disconnected("Host stopped responding");
+      return;
+    }
+    if (leader)
+      for (let c of links.values())
+        if (Date.now() - c.lastSeen() > 20000) {
+          links.delete(c.peer);
+          players.delete(c.peer);
+          stopCall(c.peer);
+          c.close();
+        }
     let me = { ...snapshot(), voice: !!mic };
     let data = leader ? [[peer.id, me], ...players] : me;
     for (let c of links.values())
       if (c.open && c.dataChannel.bufferedAmount < 32000) c.send(data);
     receive(players, leader ? null : players.get(host));
-    $("friends").textContent = "Friends " + (players.size + 1);
+    $("friends").textContent =
+      (main ? "Main " : "Custom ") + (players.size + 1) + "/" + CAPACITY;
     $("roster").textContent = [me, ...players.values()]
-      .map((s) => s.name + " · " + s.score + " runs" + (s.voice ? " ♫" : ""))
+      .map(
+        (s) =>
+          s.name +
+          " · " +
+          s.score +
+          " runs · " +
+          (s.points || 0) +
+          " pts" +
+          (s.voice ? " ♫" : ""),
+      )
       .join("\n");
     for (let id of calls.keys()) if (!players.get(id)?.voice) stopCall(id);
     for (let [id, s] of players) {
@@ -238,14 +359,40 @@ export function online(snapshot, receive, reset, notify) {
     }
   }, 100);
   $("friends").onclick = () => dlg.showModal();
-  $("create").onclick = () => start(true);
-  $("join").onclick = () => start(false);
-  $("leave").onclick = () => leave();
+
+  $("main").onclick = () => start("main");
+  $("create").onclick = () => start("create");
+  $("join").onclick = () => start("join");
+  $("leave").onclick = () => {
+    leave();
+    $("main").disabled = false;
+  };
   $("back").onclick = () => dlg.close();
-  $("copy").onclick = () =>
-    navigator.clipboard
-      .writeText(code)
-      .then(() => status("Code copied"))
-      .catch(() => $("code").select());
-  addEventListener("pagehide", () => leave());
+  async function copy(link) {
+    let url = location.href.split("#")[0] + "#room=" + code;
+    try {
+      await navigator.clipboard.writeText(link ? url : code);
+      status(link ? "Invite link copied" : "Room code copied");
+    } catch {
+      $("code").select();
+      status("Copy the selected room code");
+    }
+  }
+  $("copy").onclick = () => copy(false);
+  $("link").onclick = () => copy(true);
+  addEventListener("pagehide", () => {
+    quitting = true;
+    leave();
+  });
+  addEventListener("pageshow", (e) => {
+    if (e.persisted) {
+      quitting = false;
+      start("main");
+    }
+  });
+  const invite = /^#room=([a-f0-9]{12})$/i.exec(location.hash || "");
+  if (invite) {
+    $("room").value = invite[1];
+    start("join");
+  } else start("main");
 }
