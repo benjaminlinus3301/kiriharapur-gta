@@ -137,7 +137,7 @@ assert(impactCount>initial);assert.equal(latestImpact.kind,'stone');assert(motio
 keys={};act();advance(1);assert(!drive)
 console.log('Passed 6 aspect ratios, independent multitouch, all eleven models, acceleration, braking, reverse, hard/soft collisions, water, limits and damage.')
 jump();advance(4);assert(height>0);advance(18);assert.equal(height,0)
-menu();panel.children.find(o=>o.textContent==="Paintball range").onclick()
+visit("Paintball range")
 advance(3);assert(armed);fire();assert(points>0);assert.equal(ammo,11)
 for(let j of [1,3,0,4]){yaw=Math.atan2((j-2)*3.1-.1,14);pitch=-.04;advance(6);fire()}
 assert(targets.every(o=>!o.visible));assert(best>0)
@@ -152,7 +152,9 @@ remove("test")
 console.log('Passed driving, jumping, target hits, timed round, reload, night and remote avatars.')
 function visit(n){
   menu();
-  panel.children.find(o=>o.textContent===n).onclick();
+  const opt=$("landmark").children.find(o=>o.textContent===n);assert(opt,n);
+  $("landmark").value=opt.value;$("landmark").onchange();assert.equal($("placeLabel").textContent,n);
+  $("goPlace").onclick();assert(!panel.open);
   advance(1)
 }
 function walk(a,steps){
@@ -225,9 +227,9 @@ for(const b of [6,97]){
   walk(-pi/2,29);assert(x< -8,"Room entrance "+b+" "+x)
   walk(pi/2,29);assert(x> -4)
 }
-visit("DPS स्कूल केडापुर");walk(0,65)
+visit("DPS Kiriharapur");walk(0,65)
 assert(z< -44,"School gate "+x+" "+z)
-visit('दरगाह हचत उजाहिदीन');walk(0,67)
+visit('Sayed Baba Dargah');walk(0,67)
 assert(z< -43,"Dargah entrance "+x+" "+z)
 assert.equal(contact(-87,-20,0,0,obstacles).kind,"water")
 for(let k=0;k<fleet.length;k++)for(let a=-99;a<=-76;a+=.5)
@@ -235,6 +237,49 @@ for(let k=0;k<fleet.length;k++)for(let a=-99;a<=-76;a+=.5)
 visit("River bridge");walk(-pi/2,120);assert(x< -98)
 travel(-77,-18,-pi/2);walk(-pi/2,20);assert(x> -79)
 console.log("Passed home, library, DPS, dargah, river bank and bridge access for all models")
+
+// Player can sit, rotate the view independently and eat anywhere.
+travel(0,18,0);advance(42)
+const standingY=hero.position.y
+$("rest").onclick();advance(10)
+assert(seated&&sitAmount===1);assert(hero.position.y<standingY-.6)
+assert(hero.restLegs[0][0].visible&&!hero.limbs[0].visible)
+const facing=hero.rotation.y;look(1.6,0);advance(1);assert.equal(hero.rotation.y,facing)
+for(let i=0;i<stalls.length;i++){
+  $("food").onclick();assert(bag.panel.open)
+  const b=$("snackItems").children[i];assert(!b.disabled)
+  health=1;b.onclick();assert(!bag.panel.open)
+  advance(12);assert.equal(health,3);assert(seated&&hero.bentArm[0].visible);assert.equal(snacks.phase(t)[0],i)
+  advance(26);assert(!hero.bentArm[0].visible&&hero.limbs[3].visible);assert.equal(snacks.phase(t),null)
+}
+$("food").onclick();assert($("snackItems").children.every(o=>o.disabled));$("bagClose").onclick()
+$("rest").onclick();advance(10);assert(!seated&&sitAmount===0&&hero.limbs[0].visible)
+assert.equal(hero.position.y,standingY)
+onkeydown({key:"c"});advance(10);assert(seated)
+keys.w=1;advance(12);assert(!seated&&sitAmount===0);keys={}
+visit('पप्पू पान भंडार');onkeydown({key:"b"});assert(!$("packSnack").hidden)
+const pocket=snacks.balance()
+$("packSnack").onclick();assert.equal(snacks.balance(),pocket-5);assert(!$("snackItems").children[0].disabled);$("bagClose").onclick()
+receive(new Map([["visitor",{name:"Ravi",x:2,z:3,height:0,score:0,yaw:0,color:123,sit:1,meal:[3,.4],drive:false,aim:0}]]))
+advance(6)
+const otherPlayer=remotes.get("visitor").body
+assert(otherPlayer.restLegs[1][0].visible&&otherPlayer.bentArm[0].visible)
+remove("visitor")
+console.log("Passed sitting, standing, orbit, eating all five snacks, packing paan, controls and remote gestures")
+// Touch-select the dargah marker on the real projection, then travel and walk up the steps.
+const board=$("atlas");board.getBoundingClientRect=()=>({left:0,top:0,width:1080,height:615})
+menu();const s0=564/192,u=540+(-109+15)*s0,v=307.5-47*s0;
+board.onpointerdown(press(21,u,v));board.onpointerup(press(21,u,v))
+assert.equal($("placeLabel").textContent,"Sayed Baba Dargah")
+$("atlasPlus").onclick();$("atlasMinus").onclick()
+$("atlasMe").onclick();$("atlasAll").onclick()
+board.onpointerdown(press(22,u,v));board.onpointerup(press(22,u,v));$("goPlace").onclick()
+advance(1);assert.equal(x,-109);walk(0,68);assert(0.89<floorAt(x,z)&&z< -43)
+walk(0,40);assert(z> -46.5,"Cannot walk through the shrine")
+visit("DPS Kiriharapur");walk(0,95);assert(z< -50,"Reach the classroom")
+assert.equal(mapEntries.length,19)
+for(const opt of $("landmark").children){visit(opt.textContent)}
+console.log("Passed all 19 destinations, tap-to-select map, zoom, new classroom and shrine floor")
 `;
 const out = esbuild.buildSync({
   stdin: { contents: code, resolveDir: process.cwd() },

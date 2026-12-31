@@ -8,12 +8,20 @@ Start as Warsu or type a different name. Use Customize for shirt, trousers, shoe
 
 ## Main street and riverside
 
-Press M or tap Map. Fast travel has stops along Main street, Riverside and Around the village. Walk with W/S and steer with A/D or use the left thumbstick. E and the gold action button do the same thing.
+Press M, tap Map or tap the minimap. The full map shows the river, fields, streets, buildings and 19 destinations. The blue arrow marks you and cyan dots mark other players. Drag to pan, pinch or scroll to zoom, or use the zoom buttons. Select a pin or choose Find a place, then Travel. The location button centers on you. Walk with W/S and steer with A/D or use the left thumbstick. E and the gold action button do the same thing.
+
+## Sitting and food
+
+- Press C or tap Sit to sit cross-legged. Drag to look around. Press C or tap Stand to get up. Moving also stands you up.
+- Press B or tap Food while on foot or seated. Each session begins with one portion each of paan, chai, samosa, jalebi and mango. Tap a food to consume it. Open Food at a stall to pack an extra portion. Mangoes from the grove are added to the bag. Other players see sitting and eating.
+- The title screen links to developer Warsu on Instagram at https://www.instagram.com/cyber_warsu/.
+
+## Places
 
 - **Hero Garage** sits at the north end of the home lane. The blue grid glazing, dark top cladding, lattice panels, striped sign, split staircases and metal rails follow the supplied showroom photograph. It is a stylized model. Walk to either end of the steps and turn inwards to go upstairs. Use Browse near the steps or in the showroom. Drive or Ride delivers the selected model outside, facing the village. Garage is still available anywhere as a shortcut.
 - Three additional cars and three cycles are parked beside the roads near the east and west lanes, home, bus stand, cricket field and school. Approach a vacant vehicle and choose Drive or Ride. The previous vehicle stays where you left it when you switch roadside vehicles. Each player's parked fleet is local. Active player vehicles and the four moving villagers are shared. The room host simulates traffic along two lanes. Drivers slow for obstructions.
 - Visit **पप्पू पान भंडार** and use Paan ₹5 for meetha paan. A session starts with ₹50. Each mango picked up in the grove earns ₹5. Chai, fruit and bazaar snacks are free. Approach the left side of the food counter for samosas and the right side for jalebi. Using the action button consumes the item, restores three training hearts and boosts sprint speed for 30 seconds.
-- **DPS स्कूल केडापुर** is next to the river. Walk straight through the gate to the classroom. Go west over the steel bridge to **दरगाह हचत उजाहिदीन**. Both landmarks, the showroom, Warsu’s home and Larsiya Library have walkable interiors. The bridge is the crossing for pedestrians, cycles and cars.
+- **DPS Kiriharapur** is next to the river. Walk through the flower-lined courtyard into the classroom. Go west over the steel bridge to **Sayed Baba Dargah**. The tricolour school wings and the orange shrine with its garlanded interior are stylized interpretations of the supplied references. Both landmarks, the showroom, Warsu’s home and Larsiya Library have walkable interiors. The bridge is the crossing for pedestrians, cycles and cars.
 
 ## Driving and touch controls
 
@@ -61,7 +69,8 @@ Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run bui
 - profile.js handles the wardrobe, saved preferences and character preview. lane.webp is the original home background.
 - game.js handles the scene, character, controls, activities, map and scoring. Negative Z is north. Coordinates use approximate metres.
 - vehicles.js contains the original vehicle geometry and specs. drive.js handles movement, collisions, particles and vehicle sounds. touch.js handles independent joysticks.
-- district.js contains district buildings and fast travel points. landmarks.js builds the showroom, school, bridge, river and dargah. Keep floorAt aligned with the showroom stairs.
+- district.js contains district buildings and fast travel points. landmarks.js builds the showroom, bridge and river. campus.js builds DPS Kiriharapur and Sayed Baba Dargah. Keep floorAt and shrineFloor aligned with their stairs.
+- atlas.js draws the village map from the game grid. Pin order follows mapEntries in game.js. leisure.js handles sitting, articulated eating and the food bag.
 - market.js defines kiosks, shopkeepers, food models and effects. street.js defines parked vehicles, driving routes and synchronized NPC traffic.
 - atmosphere.js contains procedural road and tree textures, sky, lighting details and birds.
 - online.js manages main hosting, failover, custom invitations, avatar snapshots and opt-in voice. Change CAPACITY consistently across clients. Choose a new MAIN identifier for a separate public world.

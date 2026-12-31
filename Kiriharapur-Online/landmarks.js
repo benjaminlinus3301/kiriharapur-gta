@@ -1,8 +1,10 @@
+import { campus, shrineFloor } from "./campus.js";
 import * as T from "three";
 import { mount } from "./vehicles.js";
 const { PI, sin, cos, abs } = Math;
 
 export function floorAt(x, z) {
+  if (x < -97) return shrineFloor(x, z);
   if (z < -49 || z > -36.7 || abs(x) > 8.1) return 0;
   if (z < -39 || abs(x) <= 4) return 1.6;
   return Math.max(0, Math.ceil((7.6 - abs(x)) / 0.36)) * 0.16;
@@ -372,194 +374,17 @@ export function landmarks({
       ball(0xffdc82, a, 2.8, z, 0.54, 0.64, 0.54);
     }
   }
-  // DPS Kedapur courtyard with open gates and classrooms.
-  const school = -64;
-  box(0xe1c096, school, 0.035, -41, 24, 0.097, 10);
-  block(cream, school, 2, -51, 23, 4, 0.31);
-  box(0xde9a55, school, 5.77, -46, 23, 3.49, 10);
-  for (let y of [4.04, 7.62])
-    box(marble, school, y, -45.45, 23.83, 0.24, 11.81);
-  box(0x364b6c, school, 7.92, -45.45, 23.5, 0.47, 11.45);
-  for (let s of [-1, 1]) {
-    block(0xf8d693, school + s * 11.49, 1.98, -46, 0.31, 4, 10);
-    block(0xe0a056, school + s * 11.6, 0.49, -39, 0.28, 0.98, 4);
-    block(0xc07941, school + s * 7.65, 0.47, -37.22, 8.1, 0.94, 0.33);
-    block(marble, school + s * 3.52, 1.41, -37.22, 0.58, 2.82, 0.56);
-    block(slate, school + s * 3.52, 1, -38.54, 0.12, 2.05, 2.52, "metal");
-    for (let j = 0; j < 14; j++)
-      box(0x917444, school + s * 3.52, 1, -37.4 - j * 0.17, 0.18, 2, 0.033);
-    tree(school + s * 10, -38.77);
-    for (let j = 0; j < 7; j++)
-      box(0x646956, school + s * (4.58 + j), 1.32, -37.22, 0.058, 0.78, 0.059);
-    box(0x344858, school + s * 7.65, 1.73, -37.22, 8.15, 0.067, 0.085);
-  }
-  for (let col = -3; col <= 3; col++) {
-    let a = school + col * 3.55;
-    if (col !== 0) {
-      block(marble, a, 1.93, -40.21, 0.33, 3.86, 0.37);
-      box(marble, a, 5.83, -40.21, 0.33, 3.76, 0.37);
-      box(0x345a6d, a, 5.86, -40.9, 2.25, 2.19, 0.21);
-      for (let j = -2; j <= 2; j++)
-        box(cream, a + j * 0.38, 5.84, -40.78, 0.052, 2.14, 0.04);
-      if (abs(col) === 3) continue;
-    }
-    if (col === 0) continue;
-    for (let row = 0; row < 3; row++) {
-      const z = -43.58 - row * 1.95;
-      block(0xa76130, a, 0.79, z, 2.36, 0.128, 0.68, "wood");
-      block(0x6e3921, a, 0.44, z + 0.66, 2.36, 0.128, 0.41, "wood");
-      for (let j of [-1, 1]) box(slate, a + j * 0.96, 0.39, z, 0.09, 0.78, 0.1);
-      box(row % 2 ? red : teal, a + 0.38, 0.89, z, 0.34, 0.07, 0.45);
-    }
-  }
-  box(0x286453, school, 1.99, -50.67, 7.5, 2.61, 0.24);
-  sign("A  B  C   •   अ  आ  इ   •   १  २  ३", school, 2.07, -50.49, 6.7);
-  sign("DPS स्कूल केडापुर", school, 5.6, -39.49, 11.6);
-  sign("DPS SCHOOL  •  KEDAPUR", school, 3.54, -37.19, 7.76);
-  block(slate, -72.51, 3.04, -38.14, 0.087, 6.08, 0.08, "metal");
-  for (let j = 0; j < 3; j++)
-    box(
-      [0xf59125, marble, 0x1f9859][j],
-      -71.48,
-      5.87 - j * 0.405,
-      -38.14,
-      2.12,
-      0.405,
-      0.06,
-    );
-  cyl(0x192953, -71.48, 5.47, -38.083, 0.34, 0.04, 0.34, PI / 2);
-
-  // Dargah beyond the bridge. Revolved dome profiles and cusped entry arches.
-  const shrine = -109;
-  box(0xd8c4a4, shrine, 0.037, -43, 22, 0.099, 14);
-  block(marble, shrine, 2.79, -50.42, 16, 5.56, 0.31);
-  box(marble, shrine, 5.64, -45.5, 16.55, 0.36, 10.88);
-  box(green, shrine, 5.99, -45.5, 16.8, 0.38, 11.15);
-  box(marble, shrine, 6.25, -45.5, 17.1, 0.18, 11.36);
-  function dome(x, y, z, r) {
-    const points = [
-      [1, 0],
-      [1.05, 0.21],
-      [1, 0.48],
-      [0.86, 0.73],
-      [0.61, 0.95],
-      [0.29, 1.11],
-      [0.09, 1.27],
-      [0, 1.32],
-    ].map(([u, v]) => new T.Vector2(u * r, v * r));
-    const mesh = new T.Mesh(
-      new T.LatheGeometry(points, 40),
-      new T.MeshPhongMaterial({
-        color: 0x13815e,
-        shininess: 27,
-        specular: 0x778562,
-      }),
-    );
-    mesh.castShadow = true;
-    mesh.position.set(x, y, z);
-    scene.add(mesh);
-    cyl(gold, x, y, z, 2.15 * r, 0.113, 2.15 * r);
-    cyl(gold, x, y + r * 1.45, z, 0.081, r * 0.54, 0.081);
-    for (let j = 0; j < 3; j++)
-      ball(
-        gold,
-        x,
-        y + r * (1.32 + j * 0.13),
-        z,
-        (r * 0.2) / (1 + j * 0.26),
-        r * 0.16,
-        (r * 0.2) / (1 + j * 0.26),
-      );
-  }
-  cyl(marble, shrine, 6.87, -45.5, 7.95, 1.26, 7.95);
-  for (let i = 0; i < 24; i++) {
-    const a = (i * PI) / 12;
-    cyl(
-      gold,
-      shrine + 3.98 * sin(a),
-      6.91,
-      -45.5 + 3.98 * cos(a),
-      0.079,
-      1.12,
-      0.079,
-    );
-  }
-  dome(shrine, 7.54, -45.5, 3.98);
-  const crescent = new T.Mesh(
-    new T.TorusGeometry(0.52, 0.072, 8, 24, PI * 1.43),
-    new T.MeshStandardMaterial({ color: gold }),
-  );
-  crescent.position.set(shrine, 14.88, -45.52);
-  crescent.rotation.z = PI * 0.784;
-  scene.add(crescent);
-  for (let s of [-1, 1]) {
-    block(cream, shrine + 7.86 * s, 2.75, -45.55, 0.32, 5.5, 10);
-    for (let d of [-1, 1]) {
-      let a = shrine + s * 7.83,
-        b = -45.7 + 5.35 * d;
-      cyl(marble, a, 4.32, b, 1.28, 8.64, 1.28);
-      solid.push([a, b, 0.68, 0.68]);
-      for (let y of [0.43, 2.17, 5.44, 7.23, 8.51]) {
-        cyl(green, a, y, b, 1.52, 0.21, 1.52);
-        cyl(gold, a, y + 0.17, b, 1.66, 0.087, 1.66);
-      }
-      dome(a, 8.7, b, 0.87);
-    }
-    block(cream, shrine + s * 7.51, 0.52, -36.65, 6.69, 1.04, 0.34);
-    block(marble, shrine + s * 4.11, 1.91, -36.65, 0.78, 3.82, 0.79);
-    dome(shrine + s * 4.11, 3.82, -36.65, 0.59);
-    for (let j = 0; j < 9; j++)
-      box(
-        green,
-        shrine + s * (4.8 + j * 0.72),
-        1.14,
-        -36.65,
-        0.28,
-        0.28,
-        0.3,
-        0,
-        0,
-        0.785,
-      );
-    tree(shrine + s * 10.01, -40.91);
-  }
-  for (let i of [-2.54, 2.54])
-    block(marble, shrine + i, 2.84, -40.55, 0.55, 5.68, 0.72);
-  for (let a of [-5.05, 0, 5.05]) {
-    for (let i = -13; i <= 13; i++) {
-      const h =
-        5.34 -
-        1.89 * (1 - Math.sqrt(Math.max(0, 1 - (i / 13) ** 2))) -
-        0.12 * Math.abs(sin(i * 0.91));
-      box(
-        marble,
-        shrine + a + i * 0.18,
-        (5.63 + h) * 0.5,
-        -40.57,
-        0.19,
-        5.67 - h,
-        0.74,
-      );
-      box(green, shrine + a + i * 0.18, h, -40.16, 0.194, 0.16, 0.083);
-    }
-    box(0x9c3f39, shrine + a, 0.103, -45.18, 4.24, 0.029, 8.62);
-    for (let s of [-1, 1])
-      box(gold, shrine + a + s * 1.93, 0.122, -45.18, 0.067, 0.012, 8.56);
-    for (let j = 0; j < 5; j++)
-      box(
-        0xddac68,
-        shrine + a,
-        0.123,
-        -42 - j * 1.57,
-        0.65,
-        0.016,
-        0.65,
-        0,
-        0.785,
-      );
-    cyl(gold, shrine + a, 4.97, -46.82, 0.04, 1.43, 0.04);
-    ball(0xffd080, shrine + a, 4.23, -46.82, 0.61, 0.87, 0.61);
-  }
-  sign("दरगाह हचत उजाहिदीन", shrine, 3.85, -36.17, 8.29);
-  return { flow, garageBoundary };
+  const lamp = campus({
+    box,
+    cyl,
+    ball,
+    block,
+    solid,
+    sign,
+    scene,
+    tree,
+    rand,
+  });
+  const shrineBoundary = [-109, -45.5, 7.7, 7.62, "stone"];
+  return { flow, garageBoundary, shrineBoundary, lamp };
 }

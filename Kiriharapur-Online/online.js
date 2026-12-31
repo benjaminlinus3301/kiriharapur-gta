@@ -201,6 +201,22 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       yaw,
       voice: s.voice === true,
       walk: !!s.walk,
+      sit:
+        !s.drive && Number.isFinite(s.sit)
+          ? Math.min(1, Math.max(0, s.sit))
+          : 0,
+      meal:
+        !s.drive &&
+        Array.isArray(s.meal) &&
+        s.meal.length === 2 &&
+        Number.isInteger(s.meal[0]) &&
+        s.meal[0] >= 0 &&
+        s.meal[0] < 5 &&
+        Number.isFinite(s.meal[1]) &&
+        s.meal[1] >= 0 &&
+        s.meal[1] < 1
+          ? s.meal
+          : null,
       drivers:
         Array.isArray(s.drivers) &&
         s.drivers.length === 4 &&

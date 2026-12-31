@@ -1,3 +1,4 @@
+import { handToMouth } from "./leisure.js";
 import * as T from "three";
 import { dress } from "./profile.js";
 
@@ -215,28 +216,50 @@ export function refreshments(hero) {
     selected = -1,
     boost = 0,
     cash = 50;
-  function serve(i, t, say) {
-    if (t - start < 1.8) return;
+
+  function pay(i) {
+    const price = stalls[i].price || 0;
+    if (cash < price) return false;
+    cash -= price;
+    return true;
+  }
+  function serve(i, t, say, packed = false) {
+    if (t - start < 1.8) return false;
     const s = stalls[i];
-    if (s.price && cash < s.price) {
+    if (!packed && !pay(i)) {
       say("Pappu • Bring a mango from the grove for ₹5");
       return false;
     }
     selected = i;
     start = t;
     boost = t + 30;
-    cash -= s.price || 0;
     say(
-      s.host +
+      (packed ? "Picnic" : s.host) +
         " • " +
         s.name +
-        (s.price ? "  ·  ₹" + cash + " left" : "") +
-        "  ·  Full hearts + 30s sprint boost",
+        (s.price && !packed ? " · ₹" + cash + " left" : "") +
+        " · Full hearts + 30s sprint boost",
     );
     return true;
   }
+  function phase(t) {
+    const f = (t - start) / 1.8;
+    return selected < 0 || f < 0 || f >= 1 ? null : [selected, f];
+  }
+  function present(state) {
+    const [i, f] = state || [-1, 0];
+    foods.forEach((o, k) => (o.visible = i === k));
+    const v = i < 0 ? -1 : Math.min(1, Math.sin(f * Math.PI) * 1.38);
+    handToMouth(hero, v);
+    if (i < 0) return;
+    foods[i].position.set(0.31 - 0.234 * v, 1.086 + 0.47 * v, -0.5 + 0.196 * v);
+    foods[i].rotation.x = 0.54 * v;
+  }
   return {
     serve,
+    phase,
+    present,
+    pay,
     earn() {
       cash += 5;
     },
@@ -248,19 +271,7 @@ export function refreshments(hero) {
     },
     update(t, cancel) {
       if (cancel) selected = -1;
-      let f = (t - start) / 1.8;
-      foods.forEach((obj, i) => (obj.visible = i === selected && f < 1));
-      if (f >= 1 || selected < 0) return;
-      let v = Math.min(1, Math.sin(f * Math.PI) * 1.38);
-      const hand = hero.limbs[3];
-      hand.rotation.x = 0.83 + v * 1.14;
-      hand.rotation.y = 0.4 * v;
-      foods[selected].position.set(
-        0.31 - 0.234 * v,
-        1.03 + 0.52 * v,
-        -0.51 + 0.177 * v,
-      );
-      foods[selected].rotation.x = 0.54 * v;
+      present(phase(t));
     },
   };
 }

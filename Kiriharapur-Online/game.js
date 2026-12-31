@@ -1,3 +1,5 @@
+import { sitPose, picnic } from "./leisure.js";
+import { villageMap } from "./atlas.js";
 import {
   market,
   merchants,
@@ -60,6 +62,7 @@ $("quality").onclick = () => {
 };
 onresize = () => {
   resize();
+  if (panel.open) atlas.resize();
   updateTouch();
   clearControls();
 };
@@ -805,7 +808,11 @@ let x = 0,
 const garage = $("garage"),
   fx = effectsForCar(scene),
   motion = new Motion(),
-  obstacles = [...barriers(solid, trees), west.garageBoundary];
+  obstacles = [
+    ...barriers(solid, trees),
+    west.garageBoundary,
+    west.shrineBoundary,
+  ];
 const sellers = merchants(person),
   snacks = refreshments(hero);
 const parked = parking(scene),
@@ -1009,6 +1016,7 @@ function traffic(includeTraffic = true) {
   return active;
 }
 function setDriving(value) {
+  stand(true);
   drive = value;
   arrivalFocus = 0;
   hero.visible = !value || !!fleet[variant].bike;
@@ -1250,6 +1258,46 @@ function say(s) {
   line = s;
   until = t + 5;
 }
+// Seated players can look around and use the food bag without turning their body.
+let seated = false,
+  sitAmount = 0;
+const bag = picnic({
+  stalls,
+  snacks,
+  closest: () => closestStall(x, z),
+  use(i) {
+    if (!snacks.serve(i, t, say, true)) return false;
+    health = 3;
+    return true;
+  },
+});
+function stand(reset = false) {
+  seated = false;
+  if (reset) sitAmount = 0;
+  $("rest").textContent = "Sit";
+  $("rest").setAttribute("aria-pressed", "false");
+}
+function rest() {
+  if (drive || height || velocity > 0 || bat) return;
+  if (seated) {
+    stand();
+    return;
+  }
+  if (armed) arm(false);
+  clearControls();
+  arrivalFocus = 0;
+  seated = true;
+  $("rest").textContent = "Stand";
+  $("rest").setAttribute("aria-pressed", "true");
+}
+function openBag() {
+  if (drive || height || bat) return;
+  if (armed) arm(false);
+  clearControls();
+  bag.open();
+}
+$("rest").onclick = rest;
+$("food").onclick = openBag;
 function act() {
   begin();
   if (armed) arm(false);
@@ -1307,6 +1355,7 @@ function act() {
     return;
   }
   if (near === 4) {
+    stand(true);
     bat = true;
     return;
   }
@@ -1345,66 +1394,53 @@ function travel(a, b, r, focus = 0) {
   until = 0;
   panel.close();
 }
+const mapEntries = destinations.map(([a, b, name, r], i) => ({
+  name,
+  action() {
+    travel(a, b, r, i === 0 ? 3.29 : i === 7 ? 3.39 : i === 5 ? 1.58 : 0);
+    if (i === 1 || i === 2) pitch = 0.338;
+    if (i === 0) say("Hero Garage • Approach the steps to choose a vehicle");
+    if (name === "Paintball range") {
+      arm(true);
+      pitch = 0.01;
+      say("Hit all five • Drag to aim, tap or press F to fire");
+    }
+  },
+}));
+mapEntries.push({
+  name: "Akhara",
+  action() {
+    travel(17, 17, 0);
+    say("F to punch • Space to dodge the counter");
+  },
+});
+stops.forEach(([a, b, name], i) =>
+  mapEntries.push({
+    name,
+    action: () =>
+      travel(a, b + 1, i === 4 ? 0 : i === 0 || i === 5 ? -pi / 2 : -0.42),
+  }),
+);
+const atlas = villageMap({
+  roads,
+  trees,
+  solid,
+  entries: mapEntries,
+  state: () => ({ x, z, yaw, remotes, done }),
+});
 function menu() {
   clearControls();
   if (armed) arm(false);
   bat = false;
-  panel.innerHTML = "<h2>Kiriharapur <span>Fast travel</span></h2>";
-  function add(label, action, style = "") {
-    const btn = document.createElement("button");
-    btn.textContent = label;
-    btn.className = style;
-    btn.onclick = action;
-    panel.append(btn);
-  }
-  function section(label) {
-    let h = document.createElement("h3");
-    h.textContent = label;
-    panel.append(h);
-  }
-  section("Main street");
-  destinations.forEach(([a, b, n, r], i) => {
-    if (i === 5) section("Riverside");
-    if (i === 8) section("Around the village");
-    add(
-      n,
-      () => {
-        travel(a, b, r, i === 0 ? 3.29 : i === 7 ? 2.84 : i === 5 ? 1.58 : 0);
-        if (i === 1 || i === 2) pitch = 0.338;
-        if (i === 0)
-          say("Hero Garage • Approach the steps to choose a vehicle");
-        if (n === "Paintball range") {
-          arm(true);
-          pitch = 0.01;
-          say("Hit all five • Drag to aim, tap or press F to fire");
-        }
-      },
-      i === 0 ? "showroom" : "",
-    );
-  });
-  add("Akhara · Sparring", () => {
-    travel(17, 17, 0);
-    say("F to punch • Space to dodge the counter");
-  });
-  section("Summer memories");
-  stops.forEach(([a, b, n], i) =>
-    add(
-      (done.has(i) ? "✓ " : "") +
-        n +
-        " · " +
-        Math.round(hypot(a - x, b - z)) +
-        " m",
-      () =>
-        travel(a, b + 1, i === 4 ? 0 : i === 0 || i === 5 ? -pi / 2 : -0.42),
-    ),
-  );
-  add("Back to game", () => panel.close());
-  panel.showModal();
-  panel.scrollTop = 0;
+  atlas.show();
 }
 $("menu").onclick = $("map").onclick = menu;
 onkeydown = (e) => {
   if (profile.active) return;
+  if (bag.panel.open) {
+    if (e.key.toLowerCase() === "b" && !e.repeat) bag.panel.close();
+    return;
+  }
   if (garage.open) {
     if (e.key === "ArrowRight") $("next").onclick();
     if (e.key === "ArrowLeft") $("previous").onclick();
@@ -1414,7 +1450,11 @@ onkeydown = (e) => {
     }
     return;
   }
-  if (panel.open || $("lobby").open) return;
+  if (panel.open) {
+    if (e.key.toLowerCase() === "m" && !e.repeat) panel.close();
+    return;
+  }
+  if ($("lobby").open) return;
   begin();
   let k = e.key.toLowerCase();
   if (k === " ") {
@@ -1426,6 +1466,8 @@ onkeydown = (e) => {
   keys[k] = 1;
   if (!e.repeat) {
     if (k === "h" && drive) $("horn").onclick();
+    if (k === "c") rest();
+    if (k === "b") openBag();
     if (k === "v") openGarage();
     if (k === "g") arm(!armed);
     if (k === "r") reload();
@@ -1624,6 +1666,7 @@ for (let j = 0; j < 5; j++) {
   targets.push(p);
 }
 function arm(value) {
+  if (value) stand(true);
   if (drive || bat) {
     if (value) say("Step out of the car or finish batting first");
     value = false;
@@ -1748,11 +1791,15 @@ $("reload").onclick = reload;
 
 function jump() {
   begin();
-  if (!drive && !bat && !height) velocity = 7;
+  if (!drive && !bat && !height) {
+    stand(true);
+    velocity = 7;
+  }
 }
 function strike() {
   begin();
   if (drive || bat || t - attack < 0.44) return;
+  stand(true);
   attack = t;
   if (
     t >= round &&
@@ -1813,6 +1860,7 @@ function updateActivities(dt) {
       m.visible = false;
       fruit++;
       snacks.earn();
+      bag.addMango();
       say(
         fruit === 8
           ? "Basket full! All eight mangoes collected."
@@ -1822,18 +1870,23 @@ function updateActivities(dt) {
   });
   if (hypot(x + 60, z - 22) < 19)
     hint = "Collect golden mangoes • " + fruit + " / 8";
-  for (let { body, vehicle, tag, state: s } of remotes.values()) {
+  for (let { body, vehicle, tag, meal, state: s } of remotes.values()) {
     body.visible = !s.drive || !!fleet[s.model]?.bike;
     vehicle.visible = !!s.drive;
     if (s.drive) roll(vehicle, s.speed || 0, s.steer || 0, dt, s.braking);
     let p = s.drive ? vehicle : body;
-    p.position.lerp(new V(s.x, 0.09 + s.height, s.z), Math.min(1, dt * 15));
+    p.position.lerp(
+      new V(s.x, 0.09 + s.height - 0.67 * (s.sit || 0), s.z),
+      Math.min(1, dt * 15),
+    );
     p.rotation.y = -s.yaw;
     body.walk(s.walk ? sin(t * 11) * 0.55 : 0);
     body.punch(s.armed ? 0.95 : +s.punch || 0);
     body.weapon.visible = s.armed;
     body.weapon.rotation.x = -s.aim;
     ridePose(body, vehicle, s.drive);
+    sitPose(body, s.drive ? 0 : s.sit || 0);
+    meal.present(s.drive ? null : s.meal);
     tag.position.copy(p.position);
     tag.position.y += s.drive ? 3.07 : 2.5;
   }
@@ -1889,7 +1942,7 @@ function receive(players, owner) {
       blaster(body);
       scene.add(tag, vehicle);
       body.position.set(s.x, 0.09, s.z);
-      remotes.set(id, { body, vehicle, tag, c });
+      remotes.set(id, { body, vehicle, tag, c, meal: refreshments(body) });
     }
     let r = remotes.get(id);
     if (r.state?.name !== s.name || r.state?.score !== s.score) {
@@ -1938,6 +1991,8 @@ function connectGame() {
       model: variant,
       speed: motion.v,
       drivers: villageTraffic.snapshot(),
+      sit: sitAmount,
+      meal: snacks.phase(t),
       steer: motion.steer,
       braking: motion.brake,
       impactCount,
@@ -1985,7 +2040,7 @@ function frame(now) {
     renderGarage(dt);
     return;
   }
-  if (panel.open || $("lobby").open) {
+  if (panel.open || bag.panel.open || $("lobby").open) {
     clearControls();
     fx.update(0, false, 0, variant);
     return;
@@ -2021,6 +2076,12 @@ function frame(now) {
       hypot(x - vehicle.position.x, z - vehicle.position.z) < range;
     if (rider) rider.visible = vehicle.visible;
   }
+  if (seated && hypot(mx, f + my) > 0.05) stand();
+  sitAmount = T.MathUtils.clamp(
+    sitAmount + (seated ? 1 : -1) * dt * 2.66,
+    0,
+    1,
+  );
   if (drive) {
     let steer = T.MathUtils.clamp(turn + mx, -1, 1),
       gas = T.MathUtils.clamp(f + my, -1, 1);
@@ -2066,7 +2127,7 @@ function frame(now) {
         Math.max(1, amount);
     let a = x + (sin(yaw) * forward + cos(yaw) * mx) * speed,
       b = z + (-cos(yaw) * forward + sin(yaw) * mx) * speed;
-    if (amount > 0.03) {
+    if (amount > 0.03 && sitAmount === 0) {
       walking = true;
       // Slide along door frames. A tick may climb one stair, never an entire wall.
       const rides = [
@@ -2082,21 +2143,23 @@ function frame(now) {
       if (canWalk(a, z)) x = a;
       if (canWalk(x, b)) z = b;
     }
-    avatarYaw =
-      yaw +
-      (!armed && moveStick.id !== null && amount > 0.05
-        ? Math.atan2(mx, forward)
-        : 0);
+    if (!seated)
+      avatarYaw =
+        yaw +
+        (!armed && moveStick.id !== null && amount > 0.05
+          ? Math.atan2(mx, forward)
+          : 0);
   }
   carLights();
   fx.update(dt, drive, motion.v, variant);
   let p = drive ? car : hero;
   updateActivities(dt);
   const floor = drive ? 0 : floorAt(x, z);
-  p.position.set(x, 0.09 + height + floor, z);
+  p.position.set(x, 0.09 + height + floor - 0.67 * sitAmount, z);
   p.rotation.y = drive ? -yaw : -avatarYaw;
   hero.walk(walking && !bat ? sin(t * 11) * 0.58 : 0);
   hero.punch(punch);
+  sitPose(hero, sitAmount);
   hero.limbs[3].rotation.y = 0;
   snacks.update(t, drive || armed || bat || !!punch);
   sellers.forEach((seller, i) => {
@@ -2116,6 +2179,7 @@ function frame(now) {
   ridePose(hero, car, drive);
   weapons();
   air(t, day, hd);
+  west.lamp.visible = Math.abs(x + 109) < 25 && Math.abs(z + 46) < 25;
   if (Math.abs(x + 87) < (hd ? 88 : 60)) west.flow(t);
   villagers.forEach((p, i) => {
     p.visible = hypot(x - p.position.x, z - p.position.z) < range;
@@ -2126,6 +2190,7 @@ function frame(now) {
   near = stops.findIndex(([a, b]) => hypot(a - x, b - z) < 6);
   const view = yaw + (drive ? lookAngle : 0);
   let dist = drive ? (camera.aspect < 0.7 ? 8.8 : 7.65) : armed ? 3.4 : 5.3;
+  if (x < -99 && !drive && !armed) dist += arrivalFocus * 0.85;
   for (let i = 0.6; i < dist; i += 0.2)
     if (
       solid.some(
@@ -2154,14 +2219,16 @@ function frame(now) {
       x > -13.1 &&
       (Math.abs(z - 6) < 4.2 || Math.abs(z - 97) < 4.2)) ||
       floor > 1.2 ||
-      (Math.abs(x + 64) < 11.6 && z < -39.5 && z > -51));
+      (Math.abs(x + 64) < 12 && z < -37 && z > -54) ||
+      (Math.abs(x + 109) < 8.2 && z < -37.5 && z > -53.3));
   if (inside) camera.position.y = Math.min(camera.position.y, 3.14 + floor);
+  if (sitAmount) camera.position.y -= 0.34 * sitAmount;
   if (walking || turn || armed) arrivalFocus *= Math.exp(-dt * 5.5);
   if (arrivalFocus < 0.001) arrivalFocus = 0;
   camera.lookAt(
-    x + sin(view) * 2,
-    arrivalFocus + floor + 1.28 + height * 0.65,
-    z - cos(view) * 2,
+    x + sin(view) * (2 - 2 * sitAmount),
+    arrivalFocus + floor + 1.28 + height * 0.65 - 0.58 * sitAmount,
+    z - cos(view) * (2 - 2 * sitAmount),
   );
   if (
     drive &&
@@ -2235,7 +2302,8 @@ function frame(now) {
       : "Drag to aim · Tap or F to fire · R to reload";
   if (!drive && !armed && !bat && t >= until) {
     const ui = $("tip");
-    if (stall >= 0)
+    if (seated) ui.textContent = "Seated · Look around or open Food";
+    else if (stall >= 0)
       ui.textContent =
         stalls[stall].host +
         " • " +

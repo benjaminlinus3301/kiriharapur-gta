@@ -282,47 +282,171 @@
         white-space: normal;
       }
       #places {
-        width: min(605px, 94vw);
+        width: min(1110px, 96vw);
+        height: min(895px, 94dvh);
+        max-height: 96dvh;
+        max-width: 98vw;
+        padding: 0;
+        background: #102d2b;
+        overflow: hidden;
+        isolation: isolate;
       }
       #places[open] {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        grid-template-rows: auto minmax(0, 1fr) auto;
       }
-      #places button {
+      .mapBar {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 12px 18px;
+      }
+      .mapBar h2 {
+        margin: 0;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+        color: #ffefc8;
+      }
+      #places button,
+      #places select {
+        width: auto;
+        min-height: 42px;
         margin: 0;
       }
-      #places h2,
-      #places button:last-child {
-        grid-column: 1/-1;
-      }
-      #places h3 {
-        grid-column: 1/-1;
-        text-transform: uppercase;
-        font-size: 0.8rem;
-        margin: 9px 0 1px;
-        letter-spacing: 0.12em;
-        color: #ffda8c;
-      }
-      #places h2 {
-        margin: 0;
-      }
-      #places h2 span {
-        color: #bedacf;
-        margin-left: 4px;
-        font: 500 1rem system-ui;
-      }
-      #places .showroom {
-        grid-column: 1/-1;
-        background: #ffd06a;
-        color: #1a2924;
-        font-size: 1rem;
-      }
       #places button {
-        min-height: 46px;
-        padding: 11px 8px;
+        font-weight: 700;
+        display: grid;
+        place-content: center;
       }
-      #places button:last-child,
+      #places #landmark {
+        min-width: 0;
+        width: clamp(138px, 30vw, 235px);
+        padding: 9px 11px;
+        background: #224642;
+        color: #fff8df;
+        margin-left: auto;
+        border-radius: 10px;
+        font-size: 14px;
+      }
+      #atlas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      #atlas:active {
+        cursor: grabbing;
+      }
+      .atlasArea {
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .atlasZoom {
+        position: absolute;
+        bottom: 13px;
+        right: 11px;
+        display: grid;
+        gap: 4px;
+      }
+      #places .atlasZoom button,
+      #places #closeMap {
+        height: 42px;
+        width: 42px;
+        min-width: 42px;
+        padding: 0;
+        font-size: 23px;
+        background: #143a36;
+        color: #fff5db;
+      }
+      #places .mapBar button:hover,
+      #places .atlasZoom button:hover {
+        background: #36635c;
+      }
+      #placeLabel {
+        font-size: 18px;
+        color: #fff5d7;
+        display: block;
+      }
+      #placeInfo {
+        font-size: 14px;
+        color: #c4e1d5;
+      }
+      #places #goPlace {
+        background: #ffcc60;
+        color: #20302b;
+        margin-left: auto;
+        min-width: 98px;
+      }
+      #places #goPlace:disabled {
+        opacity: 0.54;
+        cursor: default;
+      }
+      .mapBar:last-child {
+        min-height: 74px;
+      }
+      #contact {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        width: fit-content;
+        text-decoration: none;
+        color: #fff3d3;
+        font-size: 14px;
+        text-shadow: 0 1px 4px #122e29;
+        padding: 5px 0;
+        line-height: 1.3;
+      }
+      #contact strong {
+        color: #ffd479;
+      }
+      #contact:hover strong {
+        text-decoration: underline;
+      }
+      .editing #contact {
+        display: none;
+      }
+      @media (orientation: portrait) {
+        #contact {
+          justify-self: center;
+        }
+      }
+      @media (max-width: 580px), (max-height: 530px) {
+        #places {
+          width: 98vw;
+          height: 96dvh;
+          border-radius: 15px;
+        }
+        .mapBar {
+          gap: 6px;
+          padding: 7px 9px;
+        }
+        .mapBar h2 {
+          font-size: 21px;
+        }
+        #places #atlasAll {
+          display: none;
+        }
+        #places #landmark {
+          font-size: 13px;
+          padding: 5px;
+          width: 39vw;
+        }
+        #placeLabel {
+          font-size: 15px;
+        }
+        #placeInfo {
+          font-size: 12px;
+        }
+        .mapBar:last-child {
+          min-height: 56px;
+        }
+        #contact {
+          font-size: 13px;
+          gap: 5px;
+        }
+      }
       #main {
         background: #266860;
       }
@@ -1519,6 +1643,161 @@
           min-width: 38px;
         }
       }
+      #breakTools {
+        position: absolute;
+        z-index: 2;
+        display: flex;
+        gap: 6px;
+        right: var(--right);
+        bottom: calc(var(--bottom) + 79px);
+      }
+      .driving #breakTools,
+      body:has(#ammo:not([hidden])) #breakTools {
+        display: none;
+      }
+      #breakTools button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        background: #173a37ec;
+        min-width: 71px;
+        min-height: 42px;
+        padding: 9px 13px;
+      }
+      #breakTools button[aria-pressed="true"] {
+        background: #ffd16d;
+        color: #1c3931;
+      }
+      body:not(.touch) #breakTools button:before {
+        content: attr(data-key);
+        background: #ffffff1f;
+        padding: 2px 5px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .touch #breakTools {
+        bottom: calc(var(--bottom) + var(--stick) + 42px);
+      }
+      .touch #breakTools button {
+        min-width: 56px;
+        padding: 9px;
+        font-size: 13px;
+      }
+      @media (orientation: portrait) {
+        .touch #breakTools {
+          bottom: calc(var(--bottom) + 34px);
+          right: auto;
+          left: 50%;
+          transform: translateX(-50%);
+          gap: 4px;
+          flex-direction: column;
+        }
+        .touch #breakTools button {
+          min-width: 72px;
+          min-height: 41px;
+          padding: 6px 8px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 420px) {
+        .touch #breakTools {
+          bottom: calc(var(--bottom) + var(--stick) + 34px);
+        }
+      }
+      #picnic {
+        width: min(430px, 94vw);
+        padding: 19px 20px;
+        touch-action: pan-y;
+      }
+      #bagInfo {
+        font-size: 14px;
+        color: #e5ecd9;
+        line-height: 1.5;
+        margin-bottom: 16px;
+      }
+      .snackHead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .snackHead h2 {
+        margin: 0;
+        color: #fff1c8;
+      }
+      #bagClose {
+        width: 43px;
+        min-height: 42px;
+        font-size: 24px;
+        padding: 0;
+        margin: 0;
+      }
+      #snackItems {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      #snackItems button {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        position: relative;
+        align-items: center;
+        color: #263d30;
+        background: #fff1c8;
+        min-width: 0;
+        padding: 9px;
+        font-size: 14px;
+      }
+      #snackItems button:hover {
+        background: #ffda7e;
+      }
+      #snackItems button:disabled {
+        opacity: 0.54;
+      }
+      #snackItems b {
+        position: absolute;
+        right: 8px;
+        top: 6px;
+        font-size: 13px;
+      }
+      #snackItems svg {
+        width: 50px;
+        height: 50px;
+      }
+      #snackItems button:last-child {
+        grid-column: 1/-1;
+        flex-direction: row;
+        justify-content: center;
+        gap: 12px;
+      }
+      #packSnack {
+        margin: 14px 0 0;
+        color: #172d28;
+        background: #ffc552;
+      }
+      @media (max-height: 510px) and (min-width: 585px) {
+        #picnic {
+          width: min(680px, 96vw);
+          padding: 12px 15px;
+        }
+        #snackItems {
+          grid-template-columns: repeat(5, 1fr);
+        }
+        #snackItems button:last-child {
+          grid-column: auto;
+          flex-direction: column;
+          gap: 4px;
+        }
+        #snackItems svg {
+          width: 40px;
+          height: 40px;
+        }
+        #snackItems button {
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
   <body class="opening">
@@ -1592,6 +1871,28 @@
             </button>
           </div>
           <div id="welcomeInfo">Public village · 8 per room · Voice off</div>
+          <a
+            id="contact"
+            href="https://www.instagram.com/cyber_warsu/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Contact developer Warsu on Instagram at cyber_warsu"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="19"
+              height="19"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4.3" />
+              <circle cx="17.6" cy="6.6" r=".9" fill="currentColor" />
+            </svg>
+            Developer Warsu <strong>@cyber_warsu</strong>
+          </a>
         </div>
       </div>
       <div id="turnLook" aria-label="Drag to turn character"></div>
@@ -1630,6 +1931,26 @@
       ><button id="brake" data-key="Space" hidden>Brake</button
       ><button id="act" data-key="E"></button>
     </footer>
+    <div id="breakTools">
+      <button
+        id="rest"
+        data-key="C"
+        title="Sit or stand (C)"
+        aria-pressed="false"
+      >
+        Sit
+      </button>
+      <button id="food" data-key="B" title="Open food bag (B)">Food</button>
+    </div>
+    <dialog id="picnic" aria-labelledby="snackTitle">
+      <div class="snackHead">
+        <h2 id="snackTitle">Food bag</h2>
+        <button id="bagClose" aria-label="Close food bag">×</button>
+      </div>
+      <div id="bagInfo" aria-live="polite"></div>
+      <div id="snackItems"></div>
+      <button id="packSnack" hidden></button>
+    </dialog>
     <div id="pad">
       <div class="stick" id="moveStick" aria-label="Move or drive">
         <i></i><b id="moveLabel">Move</b>
@@ -1668,7 +1989,46 @@
         <button id="trial">Time trial</button>
       </div>
     </dialog>
-    <dialog id="places"></dialog>
+    <dialog id="places" aria-label="Kiriharapur village map">
+      <div class="mapBar">
+        <h2>Village map</h2>
+        <select id="landmark" aria-label="Find a destination">
+          <option value="-1">Find a place</option>
+        </select>
+        <button id="atlasAll">Show all</button>
+        <button id="closeMap" aria-label="Close map">×</button>
+      </div>
+      <div class="atlasArea">
+        <canvas
+          id="atlas"
+          aria-label="Village map with travel pins. Drag to move, pinch or scroll to zoom."
+        ></canvas>
+        <div class="atlasZoom">
+          <button id="atlasMe" aria-label="My location" title="My location">
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="7" />
+              <circle cx="12" cy="12" r="2" fill="currentColor" />
+              <path d="M12 1V5M12 19V23M1 12H5M19 12H23" />
+            </svg>
+          </button>
+          <button id="atlasPlus" aria-label="Zoom in">+</button>
+          <button id="atlasMinus" aria-label="Zoom out">−</button>
+        </div>
+      </div>
+      <div class="mapBar">
+        <div aria-live="polite">
+          <strong id="placeLabel"></strong><span id="placeInfo"></span>
+        </div>
+        <button id="goPlace" disabled>Travel</button>
+      </div>
+    </dialog>
     <dialog id="lobby">
       <h2>Play online</h2>
       <div id="status">Solo mode</div>
