@@ -1,0 +1,21 @@
+{
+  "name": "kiriharapur",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "peerjs": "^1.5.5",
+    "prettier": "^3.10.3",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "peer": "^1.0.2"
+  }
+}

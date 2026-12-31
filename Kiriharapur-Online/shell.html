@@ -1,0 +1,327 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Kiriharapur • Warsu's Summer</title>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        touch-action: none;
+      }
+      body {
+        margin: 0;
+        background: #172422;
+        color: white;
+        font: 600 14px Arial;
+        overflow: hidden;
+      }
+      #world {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+      }
+      header,
+      nav,
+      footer {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      header {
+        left: 3%;
+        top: 4%;
+        display: block;
+        text-shadow: 0 2px 8px #273130;
+      }
+      small {
+        font: bold 11px Arial;
+        letter-spacing: 3px;
+      }
+      h1 {
+        font: italic bold clamp(27px, 4vw, 52px) Georgia;
+        margin: 3px 0;
+      }
+      nav {
+        right: 3%;
+        top: 4%;
+      }
+      button,
+      #tip,
+      #goal {
+        font: inherit;
+        background: #182422df;
+        color: #fff9e6;
+        border: 1px solid #ffffff47;
+        border-radius: 24px;
+        padding: 12px 16px;
+        cursor: pointer;
+      }
+      button:hover,
+      #act {
+        background: #ffcd62;
+        color: #252420;
+      }
+      footer {
+        bottom: 5%;
+        right: 3%;
+      }
+      #map {
+        position: absolute;
+        left: 3%;
+        bottom: 5%;
+        border: 4px solid #fff8dd;
+        border-radius: 50%;
+        box-shadow: 0 3px 14px #0005;
+        width: clamp(110px, 15vw, 186px);
+        cursor: pointer;
+      }
+      #tip,
+      #goal {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        pointer-events: none;
+      }
+      #goal {
+        top: 5%;
+        color: #ffd979;
+      }
+      #tip {
+        bottom: 6%;
+        font-size: 13px;
+      }
+      #pad {
+        display: none;
+      }
+      dialog {
+        background: #20312f;
+        border: none;
+        border-radius: 16px;
+        color: white;
+        max-height: 85%;
+        max-width: 92%;
+      }
+      dialog button {
+        display: block;
+        width: 100%;
+        margin: 6px 0;
+      }
+      dialog::backdrop {
+        background: #07171180;
+      }
+      @media (max-width: 930px), (pointer: coarse) {
+        #goal {
+          top: 17%;
+          font-size: 11px;
+          padding: 7px 12px;
+        }
+        #tip {
+          bottom: 29%;
+          width: 80%;
+        }
+        button {
+          padding: 10px;
+          font-size: 12px;
+        }
+        #map {
+          bottom: 24%;
+          width: 86px;
+        }
+        #pad {
+          display: grid;
+          position: absolute;
+          bottom: 3%;
+          left: 3%;
+          grid-template-columns: repeat(3, 43px);
+          gap: 3px;
+        }
+        #pad button {
+          height: 43px;
+        }
+        footer {
+          flex-direction: column;
+        }
+        small {
+          font-size: 9px;
+        }
+        nav {
+          gap: 3px;
+        }
+      }
+
+      #lobby {
+        width: 360px;
+        padding: 24px;
+        line-height: 1.5;
+      }
+      dialog,
+      dialog * {
+        touch-action: pan-y;
+      }
+      dialog input,
+      dialog select {
+        display: block;
+        padding: 10px;
+        width: 100%;
+        user-select: text;
+        border-radius: 8px;
+        font: inherit;
+        border: 0;
+        margin: 5px 0 10px;
+      }
+      #status,
+      #roster {
+        white-space: pre-line;
+        color: #ffda87;
+      }
+      #mic.live {
+        background: #bb3925;
+      }
+      #tip {
+        bottom: 15%;
+        max-width: 48%;
+        width: max-content;
+      }
+      #goal {
+        top: 13%;
+      }
+      #code {
+        letter-spacing: 3px;
+      }
+      #create {
+        background: #ffd078;
+        color: #213530;
+      }
+      @media (max-width: 930px), (pointer: coarse) {
+        footer {
+          gap: 3px;
+          bottom: 2%;
+        }
+        #tip {
+          bottom: 5%;
+          max-width: 44%;
+          font-size: 11px;
+          padding: 7px;
+        }
+        #goal {
+          top: 19%;
+        }
+        #map {
+          bottom: 32%;
+        }
+        header {
+          top: 2%;
+        }
+        nav {
+          top: 2%;
+        }
+      }
+      @media (max-width: 640px) {
+        nav {
+          top: 10%;
+          left: 3%;
+          right: auto;
+        }
+        #goal {
+          top: 18%;
+        }
+        #tip {
+          bottom: 30%;
+          max-width: 48%;
+        }
+        h1 {
+          font-size: 23px;
+        }
+      }
+      @media (max-height: 480px) {
+        header {
+          display: none;
+        }
+        nav {
+          top: 2%;
+          left: 2%;
+        }
+        #goal {
+          top: 15%;
+        }
+        #tip {
+          bottom: 3%;
+          max-width: 37%;
+        }
+        #map {
+          bottom: 35%;
+          width: 70px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <small>WARSU'S SUMMER</small>
+      <h1>Kiriharapur</h1>
+    </header>
+    <nav>
+      <button id="clock"></button><button id="music">♫ Off</button
+      ><button id="menu">Map</button> <button id="friends">Friends</button
+      ><button hidden id="mic">Voice off</button>
+    </nav>
+    <div id="goal"></div>
+    <canvas id="map" width="320" height="320"></canvas>
+    <div id="tip"></div>
+    <footer>
+      <button id="jump">Jump</button><button id="hit">Punch</button
+      ><button id="run">Run</button><button id="act"></button>
+    </footer>
+    <div id="pad">
+      <i></i><button data-k="w">▲</button><i></i><button data-k="a">◀</button
+      ><button data-k="s">▼</button><button data-k="d">▶</button>
+    </div>
+    <dialog id="places"></dialog>
+    <dialog id="lobby">
+      <h2>Play with friends</h2>
+      <div id="status">Solo mode</div>
+      <label>Your name<input id="nick" maxlength="16" value="Warsu" /></label>
+      <label
+        >Shirt<select id="shirt">
+          <option value="14300448">Chilli red</option>
+          <option value="2405298">River blue</option>
+          <option value="16758048">Marigold</option>
+          <option value="4299089">Mango green</option>
+        </select></label
+      >
+      <section id="setup">
+        <button id="create">Create room</button>
+        <input
+          id="room"
+          placeholder="12-character room code"
+          maxlength="12"
+          aria-label="Room code"
+        /><button id="join">Join room</button>
+      </section>
+      <section id="connected" hidden>
+        <input readonly id="code" aria-label="Share code" /><button id="copy">
+          Copy code
+        </button>
+        <div id="roster"></div>
+        <button id="leave">Leave room</button>
+      </section>
+      <p>
+        Up to 8 players. Share codes only with friends. Direct connections can
+        reveal your IP. Voice is optional and fades with distance. Keep the host
+        tab open.
+      </p>
+      <button id="back">Back to village</button>
+    </dialog>
+    <audio loop id="bg" src="data:audio/mpeg;base64,AUDIO"></audio>
+    <script>
+      GAME_JS;
+    </script>
+  </body>
+</html>
