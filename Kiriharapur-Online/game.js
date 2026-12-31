@@ -1,3 +1,11 @@
+import { fleet, mount, roll } from "./vehicles.js";
+import {
+  barriers,
+  Motion,
+  contact,
+  effects as effectsForCar,
+} from "./drive.js";
+import { joystick } from "./touch.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { villageAir } from "./atmosphere.js";
 import { district, destinations } from "./district.js";
@@ -12,9 +20,19 @@ const canvas = renderer.domElement;
 canvas.id = "world";
 document.body.append(canvas);
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, hd ? 2 : 1));
+  renderer.setPixelRatio(
+    Math.min(
+      devicePixelRatio,
+      hd ? (touchMode() ? 1.5 : 2) : 1,
+      Math.sqrt(
+        (hd ? (touchMode() ? 1750000 : 2600000) : 1050000) /
+          (innerWidth * innerHeight),
+      ),
+    ),
+  );
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 0.65 ? 71 : camera.aspect < 1 ? 65 : 60;
   camera.updateProjectionMatrix();
 }
 resize();
@@ -24,7 +42,11 @@ $("quality").onclick = () => {
   renderer.shadowMap.enabled = hd;
   resize();
 };
-onresize = resize;
+onresize = () => {
+  resize();
+  updateTouch();
+  clearControls();
+};
 const V = T.Vector3,
   pi = Math.PI,
   { sin, cos, hypot } = Math;
@@ -44,7 +66,8 @@ Object.assign(sun.shadow.camera, {
   near: 1,
   far: 140,
 });
-sun.shadow.mapSize.set(2048, 2048);
+const shadowSize = touchMode() ? 1024 : 2048;
+sun.shadow.mapSize.set(shadowSize, shadowSize);
 sun.shadow.normalBias = 0.035;
 const sky = new T.Mesh(
   new T.SphereGeometry(260, 32, 24),
@@ -603,47 +626,8 @@ const villagers = stops.map(([x, z], i) => {
   p.rotation.y = -2;
   return p;
 });
-const car = new T.Group();
-scene.add(car);
-car.position.set(2, 0.08, 2);
-function auto(c, x, y, z, w, h, d) {
-  box(c, x, y, z, w, h, d, 0, 0, 0, car);
-}
-auto(teal, 0, 0.68, 0, 1.92, 0.72, 3.74);
-auto(0x253b46, 0, 1.34, 0.25, 1.75, 0.72, 2.18);
-auto(cream, 0, 1.75, 0.25, 1.88, 0.14, 2.35);
-for (let i of [-1, 1]) {
-  for (let j of [-1, 1]) {
-    cyl(0x202124, i * 0.94, 0.38, j * 1.2, 0.81, 0.27, 0.81, 0, 0, pi / 2, car);
-    cyl(
-      0xb1bdb9,
-      i * 1.085,
-      0.38,
-      j * 1.2,
-      0.42,
-      0.03,
-      0.42,
-      0,
-      0,
-      pi / 2,
-      car,
-    );
-    auto(teal, i * 0.85, 1.35, j * 1.07 + 0.25, 0.1, 0.77, 0.1);
-  }
-  auto(cream, i * 0.64, 0.8, -1.89, 0.42, 0.23, 0.1);
-  auto(red, i * 0.7, 0.8, 1.89, 0.33, 0.25, 0.1);
-  auto(iron, 0, 0.38, i * 1.9, 2, 0.17, 0.15);
-}
-auto(cream, 0, 0.713, 1.895, 0.64, 0.196, 0.04);
-auto(iron, 0, 1.02, 1.91, 0.425, 0.052, 0.04);
-for (let j of [-1, 1]) {
-  auto(teal, j * 0.86, 1.35, 0.13, 0.09, 0.74, 0.1);
-  auto(iron, j * 1.06, 1.28, -0.69, 0.29, 0.17, 0.21);
-  auto(0xffb536, j * 0.69, 0.93, 1.91, 0.33, 0.061, 0.075);
-  auto(cream, j * 0.969, 0.83, -0.06, 0.028, 0.063, 3.41);
-  auto(iron, j * 0.58, 1.845, 0.24, 0.072, 0.08, 2.26);
-  auto(iron, 0, 1.876, 0.3 + j * 0.868, 1.42, 0.065, 0.092);
-}
+const beam = new T.SpotLight(0xffe3b1, 0, 19, 0.52, 0.55, 1.4);
+scene.add(beam, beam.target);
 const light = new T.PointLight(0xffcb78, 0, 20);
 scene.add(light);
 let x = 0,
@@ -664,6 +648,278 @@ let x = 0,
   line = "",
   drag,
   started = false;
+const garage = $("garage"),
+  fx = effectsForCar(scene),
+  motion = new Motion(),
+  obstacles = barriers(solid, trees);
+const car = new T.Group();
+scene.add(car);
+car.position.set(1.58, 0.08, 2);
+let variant = 0,
+  choice = 0,
+  lookAngle = 0,
+  lookHold = 0,
+  walking = false,
+  avatarYaw = 0,
+  impactCount = 0,
+  latestImpact = null;
+let brakeHeld = false,
+  muted = false,
+  garageTime = 0;
+mount(car, variant);
+const stage = new T.Scene(),
+  showCar = new T.Group(),
+  studioCamera = new T.PerspectiveCamera(36, 1, 0.05, 90);
+stage.background = new T.Color(0x10232b);
+stage.add(new T.HemisphereLight(0xfff6e7, 0x7d9eaf, 2.2), showCar);
+for (let [x, y, z, c] of [
+  [-5, 6, -3, 0xffe1b7],
+  [4, 3, 4, 0xd0efff],
+]) {
+  let l = new T.DirectionalLight(c, 2.28);
+  l.position.set(x, y, z);
+  stage.add(l);
+}
+const pedestal = new T.Mesh(
+  new T.CylinderGeometry(3.12, 3.2, 0.22, 72),
+  new T.MeshStandardMaterial({ color: 0x2b4147 }),
+);
+pedestal.position.y = -0.11;
+stage.add(pedestal);
+const stripe = new T.Mesh(
+  new T.TorusGeometry(3.04, 0.018, 8, 80),
+  new T.MeshBasicMaterial({ color: 0xffc865 }),
+);
+stripe.rotation.x = pi / 2;
+stage.add(stripe);
+function previewCar(i) {
+  choice = i;
+  mount(showCar, i);
+  garageTime = 0;
+  const spec = fleet[i];
+  $("carName").textContent = spec.name;
+  $("carInfo").textContent =
+    spec.type + "  ·  " + Math.round(spec.top * 3.6) + " km/h";
+  $("choose").textContent = "Drive " + spec.name;
+  $("carNumber").textContent = "0" + (i + 1) + "  /  04";
+}
+function renderGarage(dt) {
+  garageTime += dt;
+  showCar.rotation.y = 2.44 + garageTime * 0.31;
+  const aspect = camera.aspect;
+  studioCamera.aspect = aspect;
+  studioCamera.updateProjectionMatrix();
+  studioCamera.position.set(0, 3.55, Math.max(8.9, 8.7 / aspect));
+  studioCamera.lookAt(0, 0.8, 0);
+  renderer.render(stage, studioCamera);
+}
+function openGarage() {
+  clearControls();
+  fx.update(0, false, 0, variant);
+  previewCar(variant);
+  garage.showModal();
+}
+$("garageBtn").onclick = openGarage;
+$("previous").onclick = () =>
+  previewCar((choice + fleet.length - 1) % fleet.length);
+$("next").onclick = () => previewCar((choice + 1) % fleet.length);
+$("cancelGarage").onclick = () => garage.close();
+$("sound").onclick = () => {
+  muted = !muted;
+  fx.mute(muted);
+  $("sound").textContent = muted ? "Vehicle sounds off" : "Vehicle sounds on";
+};
+function traffic() {
+  let active = [];
+  for (let { state: s } of remotes.values()) {
+    if (s.drive) {
+      const spec = fleet[s.model] || fleet[0];
+      active.push([s.x, s.z, spec.width / 2, spec.length / 2, "metal", s.yaw]);
+    } else if (s.height < 1.2) active.push([s.x, s.z, 0.27, 0.27, "soft"]);
+  }
+  for (let npc of [...villagers, coach])
+    active.push([npc.position.x, npc.position.z, 0.31, 0.31, "soft"]);
+  return active;
+}
+function setDriving(value) {
+  drive = value;
+  hero.visible = !value;
+  lookAngle = lookHold = 0;
+  motion.v = motion.steer = motion.shock = motion.delay = 0;
+  brakeHeld = false;
+  pitch = 0.244;
+  clearControls();
+  document.body.classList.toggle("driving", value);
+  $("dash").hidden = $("brake").hidden = !value;
+  for (let id of ["jump", "hit", "gun", "run"]) $(id).hidden = value;
+  $("moveLabel").textContent = value ? "Drive" : "Move";
+  if (value) {
+    fx.wake();
+    height = velocity = 0;
+    bat = false;
+    armed = false;
+    hero.weapon.visible = false;
+    x = car.position.x;
+    z = car.position.z;
+    yaw = -car.rotation.y;
+  } else {
+    fx.update(0, false, 0, variant);
+    car.rotation.x = car.rotation.z = 0;
+  }
+}
+function exitVehicle() {
+  let sx = sin(yaw),
+    cx = cos(yaw);
+  for (let [side, back] of [
+    [1.83, 0],
+    [-1.83, 0],
+    [0, 3.19],
+    [0, -3.19],
+    [2.2, 1],
+    [-2.2, 1],
+  ]) {
+    const a = x + cx * side - sx * back,
+      b = z + sx * side + cx * back;
+    if (
+      absBound(a, b) &&
+      !obstacles.some(
+        ([u, v, w, d]) =>
+          Math.abs(a - u) < w + 0.31 && Math.abs(b - v) < d + 0.31,
+      )
+    ) {
+      setDriving(false);
+      x = a;
+      z = b;
+      return;
+    }
+  }
+  say("Move to an open spot to exit");
+}
+function absBound(a, b) {
+  return (
+    Math.abs(a) < 143 &&
+    Math.abs(b) < 145 &&
+    hypot((a - 50) / 16, (b + 65) / 14.5) > 1
+  );
+}
+function choose() {
+  begin();
+  let nearby = traffic(),
+    found = false,
+    heading = drive ? yaw : -car.rotation.y;
+  const free = (a, b, r) => !contact(a, b, r, choice, obstacles, nearby);
+  if (
+    (drive || hypot(x - car.position.x, z - car.position.z) < 4) &&
+    free(car.position.x, car.position.z, heading)
+  )
+    found = true;
+  else {
+    for (let d of [0, 2.5, 4, 7, 11])
+      for (let i = 0; i < 8 && !found; i++) {
+        let a = x + d * sin((i * pi) / 4),
+          b = z - d * cos((i * pi) / 4);
+        for (let r of [yaw, 0, pi / 2]) {
+          if (free(a, b, r)) {
+            car.position.set(a, 0.08, b);
+            heading = r;
+            found = true;
+            break;
+          }
+        }
+      }
+  }
+  if (!found) {
+    $("carInfo").textContent = "No room here. Move to a wider road.";
+    return;
+  }
+  if (armed) arm(false);
+  variant = choice;
+  mount(car, variant);
+  car.rotation.set(0, -heading, 0);
+  motion.reset();
+  setDriving(true);
+  garage.close();
+  say(fleet[variant].name + " • Ready to drive");
+}
+$("choose").onclick = choose;
+$("brake").onpointerdown = (e) => {
+  $("brake").setPointerCapture(e.pointerId);
+  brakeHeld = true;
+};
+$("brake").onlostpointercapture =
+  $("brake").onpointercancel =
+  $("brake").onpointerup =
+    () => (brakeHeld = false);
+function crash(a, b, kind, amount) {
+  impactCount++;
+  latestImpact = { x: a, z: b, kind, n: amount };
+  fx.burst(a, b, kind, amount);
+  $("impact").classList.remove("flash");
+  void $("impact").offsetWidth;
+  $("impact").classList.add("flash");
+  say(
+    kind === "soft"
+      ? "Emergency stop"
+      : kind === "water"
+        ? "Pond edge"
+        : kind === "edge"
+          ? "Village boundary"
+          : "Impact • " + Math.round(100 - motion.damage) + "% condition",
+  );
+}
+function carLights() {
+  const v = fleet[variant];
+  beam.intensity = drive && night ? 155 : 0;
+  if (!beam.intensity) return;
+  beam.position.set(
+    x + sin(yaw) * v.length * 0.52,
+    1.11,
+    z - cos(yaw) * v.length * 0.52,
+  );
+  beam.target.position.set(x + sin(yaw) * 10, 0.06, z - cos(yaw) * 10);
+}
+function updateDash() {
+  const v = Math.round(Math.abs(motion.v) * 3.6);
+  $("speed").textContent = v;
+  $("gear").textContent = motion.v < -0.2 ? "R" : v ? "D" : "N";
+  $("make").textContent = fleet[variant].name;
+  $("health").value = 100 - motion.damage;
+  $("health").classList.toggle("worn", motion.damage >= 50);
+  $("condition").textContent = 100 - motion.damage + "%";
+  $("health").title = Math.ceil(100 - motion.damage) + "% condition";
+}
+function look(dx, dy) {
+  if (drive) {
+    lookAngle += dx;
+    lookHold = 1.1;
+  } else yaw += dx;
+  pitch = T.MathUtils.clamp(
+    pitch + dy,
+    armed ? -0.65 : 0.05,
+    armed ? 0.59 : 1.05,
+  );
+}
+function clearControls() {
+  keys = {};
+  drag = null;
+  moveStick.reset();
+  viewStick.reset();
+  brakeHeld = false;
+  walking = false;
+}
+function touchMode() {
+  return (
+    !!globalThis.matchMedia?.("(any-pointer:coarse), (max-width:920px)")
+      .matches || globalThis.navigator?.maxTouchPoints > 0
+  );
+}
+const moveStick = joystick($("moveStick"), begin),
+  viewStick = joystick($("viewStick"), begin);
+function updateTouch() {
+  document.body.classList.toggle("touch", touchMode());
+}
+updateTouch();
+
 const bg = $("bg");
 bg.volume = 0.42;
 function play() {
@@ -704,18 +960,23 @@ function act() {
     return;
   }
   if (drive) {
-    drive = false;
-    x += 2 * cos(yaw);
-    z += 2 * sin(yaw);
-    hero.visible = true;
+    exitVehicle();
     return;
   }
   if (hypot(car.position.x - x, car.position.z - z) < 3.9) {
-    drive = true;
-    hero.visible = false;
-    x = car.position.x;
-    z = car.position.z;
-    yaw = -car.rotation.y;
+    if (
+      contact(
+        car.position.x,
+        car.position.z,
+        -car.rotation.y,
+        variant,
+        obstacles,
+        traffic(),
+      )
+    ) {
+      choice = variant;
+      choose();
+    } else setDriving(true);
     return;
   }
   if (near < 0) {
@@ -745,8 +1006,7 @@ function menu() {
       Math.round(hypot(a - x, b - z)) +
       " m";
     btn.onclick = () => {
-      drive = false;
-      hero.visible = true;
+      setDriving(false);
       x = a;
       z = b + 1;
       yaw = i === 4 ? 0 : -0.42;
@@ -761,8 +1021,7 @@ function menu() {
   const gym = document.createElement("button");
   gym.textContent = "Akhara · Sparring practice";
   gym.onclick = () => {
-    drive = false;
-    hero.visible = true;
+    setDriving(false);
     x = 17;
     z = 17;
     yaw = 0;
@@ -774,8 +1033,7 @@ function menu() {
     const place = document.createElement("button");
     place.textContent = n;
     place.onclick = () => {
-      drive = false;
-      hero.visible = true;
+      setDriving(false);
       x = a;
       z = b;
       yaw = r;
@@ -795,16 +1053,27 @@ function menu() {
 }
 $("menu").onclick = $("map").onclick = menu;
 onkeydown = (e) => {
+  if (garage.open) {
+    if (e.key === "ArrowRight") $("next").onclick();
+    if (e.key === "ArrowLeft") $("previous").onclick();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      choose();
+    }
+    return;
+  }
   if (panel.open || $("lobby").open) return;
   begin();
   let k = e.key.toLowerCase();
   if (k === " ") {
     e.preventDefault();
-    if (!e.repeat) jump();
+    if (drive) keys[" "] = 1;
+    else if (!e.repeat) jump();
     return;
   }
   keys[k] = 1;
   if (!e.repeat) {
+    if (k === "v") openGarage();
     if (k === "g") arm(!armed);
     if (k === "r") reload();
     if (k === "f") armed ? fire() : strike();
@@ -814,44 +1083,42 @@ onkeydown = (e) => {
   }
 };
 onkeyup = (e) => (keys[e.key.toLowerCase()] = 0);
-onblur = () => (keys = {});
-for (let b of document.querySelectorAll("[data-k]")) {
-  b.onpointerdown = (e) => {
-    begin();
-    b.setPointerCapture(e.pointerId);
-    keys[b.dataset.k] = 1;
-  };
-  b.onlostpointercapture = () => (keys[b.dataset.k] = 0);
-}
+onblur = () => {
+  clearControls();
+  fx.update(0, false, 0, variant);
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) onblur();
+});
 canvas.onpointerdown = (e) => {
+  if (drag) return;
   begin();
-  drag = [e.clientX, e.clientY, e.clientX, e.clientY];
+  drag = [e.clientX, e.clientY, e.clientX, e.clientY, e.pointerId];
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
-  if (drag) {
-    yaw += (e.clientX - drag[0]) * 0.007;
-    pitch = T.MathUtils.clamp(
-      pitch + (e.clientY - drag[1]) * 0.005,
-      armed ? -0.65 : 0.05,
-      armed ? 0.59 : 1.15,
-    );
+  if (drag && e.pointerId === drag[4]) {
+    look((e.clientX - drag[0]) * 0.007, (e.clientY - drag[1]) * 0.005);
     drag[0] = e.clientX;
     drag[1] = e.clientY;
   }
 };
 canvas.onpointerup = (e) => {
-  if (armed && drag && hypot(e.clientX - drag[2], e.clientY - drag[3]) < 6)
-    fire();
+  if (drag && drag[4] === e.pointerId) {
+    if (armed && hypot(e.clientX - drag[2], e.clientY - drag[3]) < 6) fire();
+    drag = null;
+  }
 };
-canvas.onlostpointercapture = () => (drag = null);
+canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+  if (drag && drag[4] === e.pointerId) drag = null;
+};
 function map() {
   let c = $("map").getContext("2d");
   c.fillStyle = "#899e60";
   c.fillRect(0, 0, 320, 320);
   c.save();
   c.translate(160, 160);
-  c.rotate(-yaw);
+  c.rotate(-yaw - (drive ? lookAngle : 0));
   c.scale(2, 2);
   c.translate(-x, -z);
   c.fillStyle = "#469998";
@@ -892,6 +1159,10 @@ function map() {
     c.strokeStyle = "#153331";
     c.lineWidth = 1;
     c.stroke();
+  }
+  if (!drive) {
+    c.fillStyle = "#ec6946";
+    c.fillRect(car.position.x - 2, car.position.z - 2, 4, 4);
   }
   c.restore();
   c.beginPath();
@@ -1172,6 +1443,7 @@ function updateActivities(dt) {
   for (let { body, vehicle, tag, state: s } of remotes.values()) {
     body.visible = !s.drive;
     vehicle.visible = !!s.drive;
+    if (s.drive) roll(vehicle, s.speed || 0, s.steer || 0, dt, s.braking);
     let p = s.drive ? vehicle : body;
     p.position.lerp(new V(s.x, 0.09 + s.height, s.z), Math.min(1, dt * 15));
     p.rotation.y = -s.yaw;
@@ -1180,7 +1452,7 @@ function updateActivities(dt) {
     body.weapon.visible = s.armed;
     body.weapon.rotation.x = -s.aim;
     tag.position.copy(p.position);
-    tag.position.y += 2.42;
+    tag.position.y += s.drive ? 2.83 : 2.42;
   }
 }
 function shirt(p, c) {
@@ -1194,6 +1466,7 @@ const remotes = new Map();
 function remove(id) {
   let r = remotes.get(id);
   scene.remove(r.body, r.vehicle, r.tag);
+  for (let o of r.vehicle.children) if (o.name === "tail") o.material.dispose();
   r.tag.material.map.dispose();
   r.tag.material.dispose();
   r.body.traverse((o) => o.material?.dispose());
@@ -1228,7 +1501,7 @@ function receive(players, owner) {
   for (let [id, s] of players) {
     if (!remotes.has(id)) {
       let body = person(s.color),
-        vehicle = car.clone(),
+        vehicle = new T.Group(),
         c = document.createElement("canvas");
       c.width = 384;
       c.height = 64;
@@ -1262,6 +1535,18 @@ function receive(players, owner) {
         false,
       );
     }
+    if (s.drive && r.vehicle.userData.model !== (s.model || 0))
+      mount(r.vehicle, s.model || 0);
+    if (s.drive && !r.state?.drive) r.vehicle.position.set(s.x, 0.09, s.z);
+    if (
+      s.drive &&
+      r.state &&
+      s.impactCount !== r.state.impactCount &&
+      s.impact
+    ) {
+      let hit = s.impact;
+      fx.burst(hit.x, hit.z, hit.kind, hit.n, false);
+    }
     shirt(r.body, s.color);
     r.state = s;
   }
@@ -1270,7 +1555,13 @@ online(
   () => ({
     x,
     z,
-    yaw,
+    yaw: drive ? yaw : avatarYaw,
+    model: variant,
+    speed: motion.v,
+    steer: motion.steer,
+    braking: motion.brake,
+    impactCount,
+    impact: latestImpact,
     height,
     hour,
     score,
@@ -1280,7 +1571,7 @@ online(
     points,
     drive,
     punch,
-    walk: !!(keys.w || keys.s || keys.arrowup || keys.arrowdown),
+    walk: walking,
     name: $("nick").value.trim().slice(0, 16) || "Warsu",
     color: +$("shirt").value,
   }),
@@ -1296,8 +1587,13 @@ function frame(now) {
   let dt = Math.min(0.07, (now - last) / 1000);
   last = now;
   requestAnimationFrame(frame);
+  if (garage.open) {
+    renderGarage(dt);
+    return;
+  }
   if (panel.open || $("lobby").open) {
-    keys = {};
+    clearControls();
+    fx.update(0, false, 0, variant);
     return;
   }
   t += dt;
@@ -1312,29 +1608,80 @@ function frame(now) {
   light.position.set(x, 4, z - 2);
   let turn = (keys.d || keys.arrowright || 0) - (keys.a || keys.arrowleft || 0),
     f = (keys.w || keys.arrowup || 0) - (keys.s || keys.arrowdown || 0);
-  if (!bat) {
-    yaw += turn * dt * (drive ? 1.56 : 2.15);
-    let speed = f * (drive ? 15 : 4) * (keys.shift || run ? 1.7 : 1),
-      a = x + sin(yaw) * speed * dt,
-      b = z - cos(yaw) * speed * dt;
+  const mx = moveStick.x,
+    my = moveStick.y;
+  if (viewStick.x || viewStick.y)
+    look(viewStick.x * dt * (armed ? 1.35 : 2.45), -viewStick.y * dt * 0.88);
+  walking = false;
+  if (drive) {
+    let steer = T.MathUtils.clamp(turn + mx, -1, 1),
+      gas = T.MathUtils.clamp(f + my, -1, 1);
+    let next = motion.step(
+      x,
+      z,
+      yaw,
+      variant,
+      steer,
+      gas,
+      brakeHeld || !!keys[" "],
+      dt,
+      obstacles,
+      traffic(),
+      crash,
+    );
+    x = next.x;
+    z = next.z;
+    yaw = next.yaw;
+    lookHold -= dt;
     if (
-      Math.abs(a) < 143 &&
-      Math.abs(b) < 145 &&
-      !solid.some(
-        ([u, v, w, d]) =>
-          Math.abs(a - u) < w + (drive ? 1.7 : 0.26) &&
-          Math.abs(b - v) < d + (drive ? 1.7 : 0.26),
-      )
-    ) {
-      x = a;
-      z = b;
+      lookHold <= 0 &&
+      !drag &&
+      viewStick.id === null &&
+      Math.abs(motion.v) > 0.12
+    )
+      lookAngle =
+        Math.atan2(sin(lookAngle), cos(lookAngle)) * Math.exp(-4 * dt);
+    roll(car, motion.v, motion.steer, dt, motion.brake || motion.delay > 0);
+    car.rotation.order = "YXZ";
+    car.rotation.z =
+      (0.043 * motion.steer * motion.v) / fleet[variant].top +
+      0.04 * motion.shock * sin(t * 54);
+    car.rotation.x =
+      motion.shock * 0.091 * sin(t * 47) + (motion.brake ? 0.032 : 0);
+    updateDash();
+  } else if (!bat) {
+    yaw += turn * dt * 2.15;
+    let forward = f + my,
+      amount = hypot(mx, forward),
+      speed = (4 * (keys.shift || run ? 1.7 : 1) * dt) / Math.max(1, amount);
+    let a = x + (sin(yaw) * forward + cos(yaw) * mx) * speed,
+      b = z + (-cos(yaw) * forward + sin(yaw) * mx) * speed;
+    if (amount > 0.03) {
+      walking = true;
+      if (
+        absBound(a, b) &&
+        !solid.some(
+          ([u, v, w, d]) =>
+            Math.abs(a - u) < w + 0.26 && Math.abs(b - v) < d + 0.26,
+        )
+      ) {
+        x = a;
+        z = b;
+      }
     }
+    avatarYaw =
+      yaw +
+      (!armed && moveStick.id !== null && amount > 0.05
+        ? Math.atan2(mx, forward)
+        : 0);
   }
+  carLights();
+  fx.update(dt, drive, motion.v, variant);
   let p = drive ? car : hero;
   updateActivities(dt);
   p.position.set(x, 0.09 + height, z);
-  p.rotation.y = -yaw;
-  hero.walk(f && !bat ? sin(t * 11) * 0.58 : 0);
+  p.rotation.y = drive ? -yaw : -avatarYaw;
+  hero.walk(walking && !bat ? sin(t * 11) * 0.58 : 0);
   hero.punch(punch);
   weapons();
   air(t, day, hd);
@@ -1344,24 +1691,36 @@ function frame(now) {
     p.rotation.y = Math.atan2(p.position.x - x, p.position.z - z);
   });
   near = stops.findIndex(([a, b]) => hypot(a - x, b - z) < 6);
-  let dist = drive ? 8 : armed ? 3.4 : 5.3;
+  const view = yaw + (drive ? lookAngle : 0);
+  let dist = drive ? (camera.aspect < 0.7 ? 8.8 : 7.65) : armed ? 3.4 : 5.3;
   for (let i = 0.6; i < dist; i += 0.2)
     if (
       solid.some(
         ([a, b, w, d]) =>
-          Math.abs(x - i * sin(yaw) - a) < w + 0.12 &&
-          Math.abs(z + i * cos(yaw) - b) < d + 0.12,
+          Math.abs(x - i * sin(view) - a) < w + 0.12 &&
+          Math.abs(z + i * cos(view) - b) < d + 0.12,
       )
     ) {
       dist = i;
       break;
     }
   camera.position.set(
-    x - dist * sin(yaw),
-    1.55 + height * 0.65 + pitch * dist,
-    z + dist * cos(yaw),
+    x - dist * sin(view),
+    (drive ? 2.04 : 1.55) +
+      height * 0.65 +
+      pitch * dist +
+      (drive ? Math.max(0, 4 - dist) * 0.78 : 0),
+    z + dist * cos(view),
   );
-  camera.lookAt(x + sin(yaw) * 2, 1.28 + height * 0.65, z - cos(yaw) * 2);
+  camera.lookAt(x + sin(view) * 2, 1.28 + height * 0.65, z - cos(view) * 2);
+  if (
+    drive &&
+    motion.shock &&
+    !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  ) {
+    camera.position.x += sin(t * 141) * 0.138 * motion.shock;
+    camera.position.y += cos(t * 104) * 0.13 * motion.shock;
+  }
   if (armed) {
     camera.position.set(
       x - dist * sin(yaw) + 0.67 * cos(yaw),
@@ -1401,17 +1760,23 @@ function frame(now) {
     ? "Hit on green   " + (Math.abs(sin(t * 3)) < 0.32 ? "🟢 NOW" : "🔴 Wait")
     : t < until
       ? line
-      : innerWidth < 800
-        ? "Drag to turn • Hold ▲ to move"
+      : touchMode()
+        ? "Left stick moves · Right stick looks"
         : "W S Move  ·  A D Turn  ·  Drag to look  ·  M Map";
   if (t > until && !bat && hint) $("tip").textContent = hint;
   if (armed && t > until)
-    $("tip").textContent =
-      innerWidth < 800
-        ? "Drag to aim · Tap to fire"
-        : "Drag to aim · Tap or F to fire · R to reload";
+    $("tip").textContent = touchMode()
+      ? "Drag to aim · Tap to fire"
+      : "Drag to aim · Tap or F to fire · R to reload";
   if (!armed && hypot(x + 5.8, z + 28) < 3.7 && t > until)
     $("tip").textContent = "Chai junction · Map opens the new range";
+  if (drive && t > until)
+    $("tip").textContent =
+      motion.damage >= 50
+        ? "Low condition · Select a vehicle in Garage to repair"
+        : touchMode()
+          ? "Left stick drives · Right stick looks"
+          : "W S Drive · A D Steer · Space Brake · V Garage";
   map();
   renderer.render(scene, camera);
 }

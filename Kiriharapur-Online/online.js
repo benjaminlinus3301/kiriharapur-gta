@@ -195,6 +195,28 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       voice: s.voice === true,
       walk: !!s.walk,
       drive: !!s.drive,
+      model:
+        Number.isInteger(s.model) && s.model >= 0 && s.model < 4 ? s.model : 0,
+      speed: Number.isFinite(s.speed)
+        ? Math.max(-20, Math.min(42, s.speed))
+        : 0,
+      steer: Number.isFinite(s.steer) ? Math.max(-1, Math.min(1, s.steer)) : 0,
+      braking: !!s.braking,
+      impactCount: Number.isSafeInteger(s.impactCount) ? s.impactCount : 0,
+      impact:
+        s.impact &&
+        [s.impact.x, s.impact.z, s.impact.n].every(Number.isFinite) &&
+        Math.abs(s.impact.x) < 148 &&
+        Math.abs(s.impact.z) < 148
+          ? {
+              x: s.impact.x,
+              z: s.impact.z,
+              n: Math.min(1, Math.max(0, s.impact.n)),
+              kind: ["water", "wood", "soft"].includes(s.impact.kind)
+                ? s.impact.kind
+                : "metal",
+            }
+          : null,
       punch: +!!s.punch,
       armed: !!s.armed,
       shot: Number.isSafeInteger(s.shot) ? s.shot : 0,
