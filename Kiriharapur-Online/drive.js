@@ -268,16 +268,43 @@ export function effects(scene) {
     thud.start();
     thud.stop(now + 0.26);
   }
+  let nextHorn = 0;
+  function horn(cycle) {
+    if (!audio || silent || audio.currentTime < nextHorn) return;
+    const now = audio.currentTime;
+    nextHorn = now + 0.48;
+    for (let frequency of cycle ? [1560, 2473, 3451] : [335, 426]) {
+      const osc = audio.createOscillator(),
+        gain = audio.createGain();
+      osc.type = cycle ? "sine" : "triangle";
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(
+        cycle ? 0.062 : 0.097,
+        now + 0.008,
+      );
+      if (!cycle) gain.gain.setValueAtTime(0.097, now + 0.29);
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        now + (cycle ? 1.07 : 0.36),
+      );
+      osc.connect(gain).connect(audio.destination);
+      osc.start(now);
+      osc.stop(now + 1.1);
+    }
+  }
   function update(dt, drive, speed, k) {
     if (volume) {
       let rpm = abs(speed) / fleet[k].top;
       volume.gain.setTargetAtTime(
-        drive && !silent ? 0.027 + rpm * 0.028 : 0,
+        drive && !silent && !fleet[k].bike ? 0.027 + rpm * 0.028 : 0,
         audio.currentTime,
         0.045,
       );
       engine.frequency.setTargetAtTime(
-        [42, 61, 36, 31][k] + rpm * 65 + ((rpm * 3) % 1) * 27,
+        ([42, 61, 36, 31, 48, 45, 34, 68][k] || 42) +
+          rpm * 65 +
+          ((rpm * 3) % 1) * 27,
         audio.currentTime,
         0.08,
       );
@@ -311,6 +338,7 @@ export function effects(scene) {
   }
   return {
     burst,
+    horn,
     wake,
     update,
     mute(value) {

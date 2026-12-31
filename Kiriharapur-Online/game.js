@@ -1,4 +1,5 @@
-import { fleet, mount, roll } from "./vehicles.js";
+import { setupProfile, dress } from "./profile.js";
+import { fleet, mount, roll, ridePose } from "./vehicles.js";
 import {
   barriers,
   Motion,
@@ -15,7 +16,7 @@ import * as T from "three";
 const $ = (id) => document.getElementById(id),
   scene = new T.Scene(),
   camera = new T.PerspectiveCamera(60, 1, 0.08, 350),
-  renderer = new T.WebGLRenderer({ antialias: innerWidth > 700 });
+  renderer = new T.WebGLRenderer({ alpha: true, antialias: innerWidth > 700 });
 const canvas = renderer.domElement;
 canvas.id = "world";
 document.body.append(canvas);
@@ -605,6 +606,72 @@ function person(color) {
     part(0, 0x284156, 0, -0.646, -0.057, 0.255, 0.13, 0.391, l);
     part(1, skin, 0, -0.46, 0, 0.143, 0.43, 0.16, a);
   }
+  const cap = new T.Group(),
+    wrap = new T.Group(),
+    shades = new T.Group();
+  p.add(cap, wrap, shades);
+  part(2, color, 0, 1.955, 0, 0.59, 0.327, 0.605, cap);
+  part(0, 0x203c45, 0, 1.883, -0.241, 0.51, 0.05, 0.355, cap);
+  part(1, 0xffcf71, 0, 2.118, 0, 0.077, 0.034, 0.077, cap);
+  for (let j = 0; j < 5; j++) {
+    const fold = part(
+      2,
+      [0xee8e23, 0xffc84d, 0xe56821][j % 3],
+      0,
+      1.884 + j * 0.054,
+      0.015,
+      0.625 - j * 0.018,
+      0.226,
+      0.605,
+      wrap,
+    );
+    fold.rotation.z = j % 2 ? 0.13 : -0.11;
+  }
+  for (let i of [-1, 1]) {
+    part(0, iron, i * 0.11, 1.695, -0.222, 0.194, 0.119, 0.04, shades).name =
+      "frame";
+    part(0, 0x152534, i * 0.11, 1.695, -0.245, 0.159, 0.087, 0.023, shades);
+    part(0, 0x54707f, i * 0.095, 1.718, -0.26, 0.068, 0.012, 0.007, shades);
+    part(0, iron, i * 0.195, 1.727, -0.123, 0.025, 0.018, 0.2, shades).name =
+      "frame";
+    part(
+      0,
+      0x35211b,
+      i * 0.091,
+      1.763,
+      -0.204,
+      0.083,
+      0.016,
+      0.021,
+    ).rotation.z = i * 0.09;
+    part(2, 0xfff6dd, i * 0.089, 1.705, -0.219, 0.014, 0.014, 0.014);
+    part(0, cream, i * 0.164, 1.225, -0.173, 0.094, 0.082, 0.024);
+  }
+  part(0, iron, 0, 1.716, -0.231, 0.095, 0.025, 0.025, shades).name = "frame";
+  part(2, 0xb96542, 0, 1.653, -0.211, 0.062, 0.065, 0.056);
+  part(0, 0x6a3728, 0, 1.596, -0.183, 0.097, 0.018, 0.018);
+  for (let i of [-1, 1])
+    part(
+      0,
+      0x703a2c,
+      i * 0.058,
+      1.609,
+      -0.179,
+      0.041,
+      0.018,
+      0.019,
+    ).rotation.z = i * 0.48;
+  p.outfit = {
+    cap,
+    wrap,
+    shades,
+    shirt: [p.children[0], limbs[1].children[0], limbs[3].children[0]],
+    legs: [limbs[0].children[0], limbs[2].children[0]],
+    shoes: [limbs[0].children[2], limbs[2].children[2]],
+  };
+  p.limbs = limbs;
+  dress(p, "00000", color);
+
   p.walk = (v) =>
     limbs.forEach((l, i) => (l.rotation.x = [1, -1, -1, 1][i] * v));
   p.punch = (v) => {
@@ -700,12 +767,20 @@ function previewCar(i) {
   $("carName").textContent = spec.name;
   $("carInfo").textContent =
     spec.type + "  ·  " + Math.round(spec.top * 3.6) + " km/h";
-  $("choose").textContent = "Drive " + spec.name;
-  $("carNumber").textContent = "0" + (i + 1) + "  /  04";
+  $("choose").textContent = (spec.bike ? "Ride " : "Drive ") + spec.name;
+  showCar.scale.setScalar(spec.bike ? 1.68 : 1);
+  $("carNumber").textContent =
+    i +
+    1 +
+    " / " +
+    fleet.length +
+    " · " +
+    (spec.bike ? "Show cars" : "Show cycles");
 }
+$("carNumber").onclick = () => previewCar(fleet[choice].bike ? 0 : 8);
 function renderGarage(dt) {
   garageTime += dt;
-  showCar.rotation.y = 2.44 + garageTime * 0.31;
+  showCar.rotation.y = (fleet[choice].bike ? 1.88 : 2.44) + garageTime * 0.31;
   const aspect = camera.aspect;
   studioCamera.aspect = aspect;
   studioCamera.updateProjectionMatrix();
@@ -713,11 +788,110 @@ function renderGarage(dt) {
   studioCamera.lookAt(0, 0.8, 0);
   renderer.render(stage, studioCamera);
 }
+const course = [
+  [0, 12],
+  [0, -9],
+  [0, -30],
+  [22, -32],
+  [26, -9],
+  [26, 17],
+  [26, 31],
+  [4, 32],
+  [0, 24],
+];
+const marker = new T.Group();
+const gate = new T.Mesh(
+  new T.TorusGeometry(3.5, 0.128, 8, 54),
+  new T.MeshBasicMaterial({ color: 0xffc444, fog: false }),
+);
+const zone = new T.Mesh(
+  new T.RingGeometry(3.2, 3.5, 44),
+  new T.MeshBasicMaterial({ color: 0xffeb9d, side: T.DoubleSide }),
+);
+zone.rotation.x = -pi / 2;
+marker.add(gate, zone);
+scene.add(marker);
+marker.visible = false;
+let checkpoint = -1,
+  trialStart = 0;
+function pointToGate() {
+  const [a, b] = course[checkpoint],
+    [u, v] = course[checkpoint - 1] || [0, 24];
+  marker.position.set(a, 0.22, b);
+  marker.rotation.y = Math.atan2(a - u, b - v);
+}
+function trial() {
+  begin();
+  let list = traffic();
+  const start = [24, 26, 22, 20].find(
+    (z) => !contact(0, z, 0, choice, obstacles, list),
+  );
+  if (start === undefined) {
+    $("carInfo").textContent = "Start line busy. Try again.";
+    return;
+  }
+  if (armed) arm(false);
+  variant = choice;
+  mount(car, variant);
+  motion.reset();
+  car.rotation.set(0, 0, 0);
+  car.position.set(0, 0.09, start);
+  setDriving(true);
+  garage.close();
+  checkpoint = 0;
+  trialStart = t;
+  marker.visible = true;
+  pointToGate();
+  say("Village loop • Follow the golden gates");
+}
+$("trial").onclick = trial;
+function lap() {
+  if (checkpoint < 0) return;
+  const elapsed = t - trialStart,
+    dist = hypot(x - marker.position.x, z - marker.position.z);
+  if (dist < 3.5) {
+    checkpoint++;
+    if (checkpoint === course.length) {
+      let key = "kiriharapur-best-" + variant,
+        best = elapsed;
+      try {
+        best = Math.min(elapsed, Number(localStorage.getItem(key)) || Infinity);
+        localStorage.setItem(key, String(best));
+      } catch {}
+      say(
+        "Finish • " +
+          elapsed.toFixed(1) +
+          " s · Best " +
+          best.toFixed(1) +
+          " s",
+      );
+      marker.visible = false;
+      checkpoint = -1;
+      return;
+    }
+    pointToGate();
+  }
+  $("goal").textContent =
+    "Gate " +
+    (checkpoint + 1) +
+    " / " +
+    course.length +
+    " · " +
+    elapsed.toFixed(1) +
+    " s";
+  if (t >= until)
+    $("tip").textContent =
+      "Golden gate · " +
+      Math.round(hypot(x - marker.position.x, z - marker.position.z)) +
+      " m";
+}
+
 function openGarage() {
   clearControls();
   fx.update(0, false, 0, variant);
   previewCar(variant);
   garage.showModal();
+  $("choose").focus?.();
 }
 $("garageBtn").onclick = openGarage;
 $("previous").onclick = () =>
@@ -743,16 +917,24 @@ function traffic() {
 }
 function setDriving(value) {
   drive = value;
-  hero.visible = !value;
+  hero.visible = !value || !!fleet[variant].bike;
+  ridePose(hero, car, false);
+  checkpoint = -1;
+  marker.visible = false;
   lookAngle = lookHold = 0;
   motion.v = motion.steer = motion.shock = motion.delay = 0;
   brakeHeld = false;
   pitch = 0.244;
   clearControls();
   document.body.classList.toggle("driving", value);
-  $("dash").hidden = $("brake").hidden = !value;
+  $("dash").hidden = $("brake").hidden = $("horn").hidden = !value;
+  $("horn").textContent = fleet[variant].bike ? "Bell" : "Horn";
   for (let id of ["jump", "hit", "gun", "run"]) $(id).hidden = value;
-  $("moveLabel").textContent = value ? "Drive" : "Move";
+  $("moveLabel").textContent = value
+    ? fleet[variant].bike
+      ? "Ride"
+      : "Drive"
+    : "Move";
   if (value) {
     fx.wake();
     height = velocity = 0;
@@ -842,6 +1024,9 @@ function choose() {
   say(fleet[variant].name + " • Ready to drive");
 }
 $("choose").onclick = choose;
+$("horn").onclick = () => {
+  if (drive) fx.horn(fleet[variant].bike);
+};
 $("brake").onpointerdown = (e) => {
   $("brake").setPointerCapture(e.pointerId);
   brakeHeld = true;
@@ -1053,10 +1238,11 @@ function menu() {
 }
 $("menu").onclick = $("map").onclick = menu;
 onkeydown = (e) => {
+  if (profile.active) return;
   if (garage.open) {
     if (e.key === "ArrowRight") $("next").onclick();
     if (e.key === "ArrowLeft") $("previous").onclick();
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && document.activeElement?.tagName !== "BUTTON") {
       e.preventDefault();
       choose();
     }
@@ -1073,6 +1259,7 @@ onkeydown = (e) => {
   }
   keys[k] = 1;
   if (!e.repeat) {
+    if (k === "h" && drive) $("horn").onclick();
     if (k === "v") openGarage();
     if (k === "g") arm(!armed);
     if (k === "r") reload();
@@ -1158,6 +1345,20 @@ function map() {
     c.fill();
     c.strokeStyle = "#153331";
     c.lineWidth = 1;
+    c.stroke();
+  }
+  if (checkpoint >= 0) {
+    c.beginPath();
+    c.moveTo(x, z);
+    c.lineTo(marker.position.x, marker.position.z);
+    c.strokeStyle = "#ffe250";
+    c.lineWidth = 2;
+    c.stroke();
+    c.beginPath();
+    c.arc(marker.position.x, marker.position.z, 6, 0, 2 * pi);
+    c.fillStyle = "#ff9932";
+    c.fill();
+    c.strokeStyle = "white";
     c.stroke();
   }
   if (!drive) {
@@ -1441,7 +1642,7 @@ function updateActivities(dt) {
   if (hypot(x + 60, z - 22) < 19)
     hint = "Collect golden mangoes • " + fruit + " / 8";
   for (let { body, vehicle, tag, state: s } of remotes.values()) {
-    body.visible = !s.drive;
+    body.visible = !s.drive || !!fleet[s.model]?.bike;
     vehicle.visible = !!s.drive;
     if (s.drive) roll(vehicle, s.speed || 0, s.steer || 0, dt, s.braking);
     let p = s.drive ? vehicle : body;
@@ -1451,17 +1652,11 @@ function updateActivities(dt) {
     body.punch(s.armed ? 0.95 : +s.punch || 0);
     body.weapon.visible = s.armed;
     body.weapon.rotation.x = -s.aim;
+    ridePose(body, vehicle, s.drive);
     tag.position.copy(p.position);
-    tag.position.y += s.drive ? 2.83 : 2.42;
+    tag.position.y += s.drive ? 3.07 : 2.5;
   }
 }
-function shirt(p, c) {
-  p.children[0].material.color.setHex(c);
-  for (let l of p.children)
-    if (l.isGroup && l.children[0].geometry === rounded && l.position.y > 1)
-      l.children[0].material.color.setHex(c);
-}
-$("shirt").onchange = () => shirt(hero, +$("shirt").value);
 const remotes = new Map();
 function remove(id) {
   let r = remotes.get(id);
@@ -1547,46 +1742,61 @@ function receive(players, owner) {
       let hit = s.impact;
       fx.burst(hit.x, hit.z, hit.kind, hit.n, false);
     }
-    shirt(r.body, s.color);
+    dress(r.body, s.style, s.color);
     r.state = s;
   }
 }
-online(
-  () => ({
-    x,
-    z,
-    yaw: drive ? yaw : avatarYaw,
-    model: variant,
-    speed: motion.v,
-    steer: motion.steer,
-    braking: motion.brake,
-    impactCount,
-    impact: latestImpact,
-    height,
-    hour,
-    score,
-    armed,
-    shot: shots,
-    aim: pitch,
-    points,
-    drive,
-    punch,
-    walk: walking,
-    name: $("nick").value.trim().slice(0, 16) || "Warsu",
-    color: +$("shirt").value,
-  }),
-  receive,
-  () => {
-    for (let id of remotes.keys()) remove(id);
-  },
-  say,
-);
-
+function connectGame() {
+  begin();
+  online(
+    () => ({
+      x,
+      z,
+      yaw: drive ? yaw : avatarYaw,
+      model: variant,
+      speed: motion.v,
+      steer: motion.steer,
+      braking: motion.brake,
+      impactCount,
+      impact: latestImpact,
+      height,
+      hour,
+      score,
+      armed,
+      shot: shots,
+      aim: pitch,
+      points,
+      drive,
+      punch,
+      walk: walking,
+      name: profile.name,
+      style: hero.look,
+      color: hero.children[0].material.color.getHex(),
+    }),
+    receive,
+    () => {
+      for (let id of remotes.keys()) remove(id);
+    },
+    say,
+  );
+}
+const profile = setupProfile({
+  person,
+  renderer,
+  hero,
+  enter: connectGame,
+  clear: clearControls,
+  quiet: () => fx.update(0, false, 0, variant),
+});
 let last = 0;
 function frame(now) {
   let dt = Math.min(0.07, (now - last) / 1000);
   last = now;
   requestAnimationFrame(frame);
+  if (profile.active) {
+    profile.draw(dt);
+    return;
+  }
   if (garage.open) {
     renderGarage(dt);
     return;
@@ -1683,6 +1893,7 @@ function frame(now) {
   p.rotation.y = drive ? -yaw : -avatarYaw;
   hero.walk(walking && !bat ? sin(t * 11) * 0.58 : 0);
   hero.punch(punch);
+  ridePose(hero, car, drive);
   weapons();
   air(t, day, hd);
   villagers.forEach((p, i) => {
@@ -1748,9 +1959,13 @@ function frame(now) {
   $("act").textContent = bat
     ? "Hit!"
     : drive
-      ? "Exit car"
+      ? fleet[variant].bike
+        ? "Dismount"
+        : "Exit car"
       : hypot(car.position.x - x, car.position.z - z) < 3.9
-        ? "Drive"
+        ? fleet[variant].bike
+          ? "Ride"
+          : "Drive"
         : near < 0
           ? "Travel"
           : near === 4
@@ -1777,6 +1992,7 @@ function frame(now) {
         : touchMode()
           ? "Left stick drives · Right stick looks"
           : "W S Drive · A D Steer · Space Brake · V Garage";
+  lap();
   map();
   renderer.render(scene, camera);
 }

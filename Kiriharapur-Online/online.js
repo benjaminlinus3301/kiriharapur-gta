@@ -1,12 +1,14 @@
 import { Peer } from "peerjs";
 // The public PeerJS broker exchanges connection details. Gameplay travels over WebRTC.
 export const CAPACITY = 8;
+const PUBLIC_ROOMS = 4;
 const MAIN = "kiriharapur-benjaminlinus3301-v3-main";
 export function online(snapshot, receive, reset, notify, options = {}) {
   const broker = options.broker || {
     config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
   };
-  let main = true,
+  let roomNumber = 1,
+    main = true,
     retry,
     retries = 0,
     quitting = false,
@@ -130,11 +132,13 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     $("invite").hidden = main;
     status(
       main
-        ? "Main server · open village"
+        ? "Public server " + roomNumber + " · open village"
         : leader
           ? "Custom room · hosting"
           : "Custom room · joined",
     );
+    if (main && roomNumber > 1)
+      notify("Joined server " + roomNumber + " · 8 player limit");
     $("main").disabled = main;
     $("code").value = code;
   }
@@ -151,8 +155,11 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       if (leader) {
         if (valid(d)) players.set(c.peer, clean(d));
       } else if (d === "full") {
-        if (main) retryMain("Main full", 15000);
-        else leave("Custom room full");
+        if (main) nextPublic("full");
+        else
+          suggest(
+            "Custom room full. Create another room or join the public village.",
+          );
       } else if (
         Array.isArray(d) &&
         d.length <= CAPACITY &&
@@ -195,8 +202,12 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       voice: s.voice === true,
       walk: !!s.walk,
       drive: !!s.drive,
+      style:
+        typeof s.style === "string" && /^[0-9]{5}$/.test(s.style)
+          ? s.style
+          : "00000",
       model:
-        Number.isInteger(s.model) && s.model >= 0 && s.model < 4 ? s.model : 0,
+        Number.isInteger(s.model) && s.model >= 0 && s.model < 11 ? s.model : 0,
       speed: Number.isFinite(s.speed)
         ? Math.max(-20, Math.min(42, s.speed))
         : 0,
@@ -241,6 +252,26 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     );
   }
 
+  function suggest(reason) {
+    leave(reason);
+    notify(reason);
+    if (!dlg.open && !document.querySelector?.("dialog[open]")) dlg.showModal();
+  }
+  function nextPublic(reason) {
+    if (roomNumber >= PUBLIC_ROOMS) {
+      suggest("No public slots available. Create a custom room or try again.");
+      return;
+    }
+    notify(
+      "Server " +
+        roomNumber +
+        " " +
+        reason +
+        " · Trying server " +
+        (roomNumber + 1),
+    );
+    start("main", roomNumber + 1);
+  }
   function retryMain(msg, ms = 1200 + Math.random() * 2000) {
     leave(msg);
     if (quitting) return;
@@ -248,17 +279,27 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     $("friends").textContent = msg === "Main full" ? "Main full" : "Retry main";
     $("main").disabled = false;
     status(msg + " · auto-retry on. Play solo or start a custom room.");
-    retry = setTimeout(() => start("main"), ms);
+    retry = setTimeout(() => start("main", roomNumber), ms);
   }
   function disconnected(reason) {
+    if (main && !leader && !ready) {
+      nextPublic("unavailable");
+      return;
+    }
+    if (main && retries >= 2) {
+      suggest(
+        "Network unavailable. Play solo, retry or create a room when connected.",
+      );
+      return;
+    }
     if (main)
       retryMain(
         reason,
         Math.min(30000, Math.pow(2, ++retries) * 1200) + Math.random() * 1200,
       );
-    else leave(reason);
+    else suggest(reason);
   }
-  function start(mode) {
+  function start(mode, number = 1) {
     let value = $("room").value.trim().toUpperCase();
     if (mode === "join" && !/^[A-F0-9]{12}$/.test(value)) {
       status("Enter the 12-character room code");
@@ -266,6 +307,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     }
     leave();
     main = mode === "main";
+    roomNumber = number;
     code = main
       ? ""
       : mode === "create"
@@ -275,12 +317,18 @@ export function online(snapshot, receive, reset, notify, options = {}) {
             .join("")
             .toUpperCase()
         : value;
-    host = main ? MAIN : "kiriharapur-v3-" + code;
-    $("friends").textContent = main ? "Main …" : "Custom …";
+    host = main
+      ? number === 1
+        ? MAIN
+        : MAIN + "-" + number
+      : "kiriharapur-v3-" + code;
+    $("friends").textContent = main ? "Server " + number + " …" : "Custom …";
     $("main").disabled = main;
     $("connected").hidden = false;
     $("setup").hidden = !main;
-    status(main ? "Joining main server…" : "Connecting to custom room…");
+    status(
+      main ? "Joining server " + number + "…" : "Connecting to custom room…",
+    );
     connect(mode !== "join");
   }
   function connect(tryHost) {
@@ -358,7 +406,10 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       if (c.open && c.dataChannel.bufferedAmount < 32000) c.send(data);
     receive(players, leader ? null : players.get(host));
     $("friends").textContent =
-      (main ? "Main " : "Custom ") + (players.size + 1) + "/" + CAPACITY;
+      (main ? "S" + roomNumber + " · " : "Custom ") +
+      (players.size + 1) +
+      "/" +
+      CAPACITY;
     $("roster").textContent = [me, ...players.values()]
       .map(
         (s) =>
@@ -409,7 +460,8 @@ export function online(snapshot, receive, reset, notify, options = {}) {
   addEventListener("pageshow", (e) => {
     if (e.persisted) {
       quitting = false;
-      start("main");
+      if (main) start("main", roomNumber);
+      else if (!leader) start("join");
     }
   });
   const invite = /^#room=([a-f0-9]{12})$/i.exec(location.hash || "");

@@ -52,6 +52,93 @@ export const fleet = [
     r: 0.412,
     axle: 1.56,
   },
+  {
+    name: "Tara",
+    type: "City hatchback",
+    paint: 0xaacf42,
+    top: 27,
+    power: 9.6,
+    steer: 2.55,
+    length: 3.54,
+    width: 1.68,
+    r: 0.319,
+    axle: 1.12,
+  },
+  {
+    name: "Noor",
+    type: "Touring wagon",
+    paint: 0x85154e,
+    top: 29,
+    power: 9.2,
+    steer: 1.9,
+    length: 4.66,
+    width: 1.84,
+    r: 0.356,
+    axle: 1.46,
+  },
+  {
+    name: "Jalsa",
+    type: "Festival van",
+    paint: 0xff7742,
+    top: 19,
+    power: 6.8,
+    steer: 1.79,
+    length: 4.78,
+    width: 2.03,
+    r: 0.395,
+    axle: 1.52,
+  },
+  {
+    name: "Raat",
+    type: "Midnight racer",
+    paint: 0x23213e,
+    top: 43,
+    power: 14,
+    steer: 2.12,
+    length: 4.58,
+    width: 2.12,
+    r: 0.37,
+    axle: 1.42,
+  },
+  {
+    name: "Aam",
+    type: "Market cycle",
+    paint: 0x29b59d,
+    top: 6.6,
+    power: 3.2,
+    steer: 2.18,
+    length: 1.81,
+    width: 0.64,
+    r: 0.35,
+    axle: 0.56,
+    bike: true,
+  },
+  {
+    name: "Pawan",
+    type: "Mountain bike",
+    paint: 0xeb4a26,
+    top: 10.5,
+    power: 4.4,
+    steer: 2.53,
+    length: 1.89,
+    width: 0.64,
+    r: 0.376,
+    axle: 0.574,
+    bike: true,
+  },
+  {
+    name: "Bijli",
+    type: "BMX cycle",
+    paint: 0xffbf25,
+    top: 8,
+    power: 5,
+    steer: 3.05,
+    length: 1.54,
+    width: 0.64,
+    r: 0.277,
+    axle: 0.5,
+    bike: true,
+  },
 ];
 const pi = Math.PI,
   ink = 0x111a22,
@@ -218,19 +305,19 @@ function carModel(k) {
     { paint: c, r, axle } = spec,
     W = spec.width / 2,
     L = spec.length / 2;
-  const sport = k === 1,
+  const sport = k === 1 || k === 7,
     trail = k === 2,
     truck = k === 3,
     classic = k === 0;
   const { add, merge } = paintGroup(),
     b = (...a) => add(cube, ...a),
     round = (...a) => add(soft, ...a);
-  const belt = [1.01, 0.853, 1.27, 1.205][k],
-    roof = [1.59, 1.32, 1.978, 1.898][k];
-  const front = [-1.13, -1.28, -0.96, -1.44][k],
-    rear = [1.455, 1.54, 1.82, 0.32][k];
-  const A = front + [0.46, 0.83, 0.17, 0.42][k],
-    B = rear - [0.41, 0.9, 0.13, 0.1][k],
+  const belt = [1.01, 0.853, 1.27, 1.205, 1.02, 1.08, 1.24, 0.898][k],
+    roof = [1.59, 1.32, 1.978, 1.898, 1.57, 1.65, 2.25, 1.34][k];
+  const front = [-1.13, -1.28, -0.96, -1.44, -1.14, -1.19, -1.99, -1.57][k],
+    rear = [1.455, 1.54, 1.82, 0.32, 1.65, 2.16, 2.26, 1.27][k];
+  const A = front + [0.46, 0.83, 0.17, 0.42, 0.49, 0.52, 0.29, 0.85][k],
+    B = rear - [0.41, 0.9, 0.13, 0.1, 0.22, 0.28, 0.09, 0.53][k],
     width = W - (trail ? 0.129 : 0.188),
     base = W - 0.074;
   add(
@@ -445,6 +532,58 @@ function carModel(k) {
         b(ironColor, side * (W - 0.078), belt + 0.284, z, 0.068, 0.616, 0.072);
     }
   }
+  if (k === 6 || k === 5) {
+    for (let side of [-1, 1]) {
+      for (let q of [-0.67, 0.75, 1.39])
+        b(
+          white,
+          side * (base + width) * 0.5,
+          (roof + belt) / 2,
+          q,
+          0.093,
+          roof - belt,
+          0.076,
+          0,
+          0,
+          side * 0.13,
+        );
+      b(silver, side * (W + 0.01), belt - 0.29, 0, 0.026, 0.08, L * 1.82);
+    }
+    for (let j of [-1, 1])
+      b(ink, 0, roof + 0.04, j * 0.72 + 0.14, width * 1.96, 0.072, 0.123);
+    if (k === 6) {
+      round(white, 0, roof + 0.24, 0.02, 1.27, 0.369, 2.17);
+      for (let i = -3; i <= 3; i++)
+        b(ink, i * 0.16, roof + 0.253, -1.07, 0.08, 0.12, 0.021);
+      for (let j of [-1, 1])
+        b(white, j * 0.41, 1.46, L - 0.06, 0.16, 0.058, 0.074);
+    } else {
+      round(0x9d6131, -0.36, roof + 0.24, 0.15, 0.61, 0.37, 1.69);
+      round(0xfad271, 0.36, roof + 0.24, 0.12, 0.66, 0.36, 1.45);
+      for (let j of [-1, 1])
+        b(ink, 0, roof + 0.428, j * 0.46, 1.46, 0.04, 0.073);
+    }
+  }
+  if (k === 4) {
+    round(ink, 0, roof - 0.03, B + 0.138, 1.35, 0.079, 0.29);
+    b(white, 0, belt - 0.233, -L - 0.07, 0.149, 0.141, 0.027);
+  }
+  if (k === 7) {
+    for (let side of [-1, 1]) {
+      b(
+        0x63e5e5,
+        side * 0.197,
+        roof + 0.007,
+        (A + B) / 2,
+        0.16,
+        0.025,
+        B - A - 0.09,
+      );
+      b(0x63e5e5, side * 0.197, belt + 0.008, 1.69, 0.16, 0.025, 0.836);
+      b(0x63e5e5, side * W, r + 0.083, 0, 0.084, 0.087, 2.05);
+    }
+    round(ink, 0, 0.257, -L, 2.09, 0.092, 0.27);
+  }
   if (sport) b(ink, 0, 1.166, L - 0.21, 1.767, 0.068, 0.309);
   if (truck) {
     b(0x593c29, 0, belt + 0.017, 1.37, 1.63, 0.045, 2);
@@ -513,9 +652,209 @@ function carModel(k) {
   }
   return group;
 }
+function bicycle(k) {
+  const { paint: c, r, axle } = fleet[k],
+    rough = k === 9,
+    bmx = k === 10;
+  const { add, merge } = paintGroup();
+  function tube(color, a, b, radius = 0.022) {
+    const v = new T.Vector3(...b).sub(new T.Vector3(...a));
+    const e = new T.Euler().setFromQuaternion(
+      new T.Quaternion().setFromUnitVectors(
+        new T.Vector3(0, 1, 0),
+        v.clone().normalize(),
+      ),
+    );
+    add(
+      drum,
+      color,
+      (a[0] + b[0]) / 2,
+      (a[1] + b[1]) / 2,
+      (a[2] + b[2]) / 2,
+      radius * 2,
+      v.length(),
+      radius * 2,
+      e.x,
+      e.y,
+      e.z,
+    );
+  }
+  const seat = [0, 0.94, 0.18],
+    rear = [0, r, axle],
+    hub = [0, 0.35, 0.02],
+    front = [0, r, -axle],
+    neck = [0, 0.92, -0.39];
+  tube(c, seat, hub, 0.032);
+  tube(c, hub, neck, 0.039);
+  tube(c, [0, bmx ? 0.68 : 0.82, 0.14], neck, 0.033);
+  tube(c, neck, [0, 0.69, -0.46], 0.043);
+  for (let a of [-1, 1]) {
+    const R = [a * 0.057, r, axle],
+      F = [a * 0.057, r, -axle];
+    tube(c, R, seat);
+    tube(c, R, hub);
+    tube(silver, F, neck, 0.026);
+    tube(rough ? 0x292f2b : c, F, [a * 0.042, 0.66, -0.456], 0.034);
+    tube(ink, [a * 0.135, 0.96, -0.38], [a * 0.24, 1.14, -0.39]);
+  }
+  tube(silver, neck, [0, 1.14, -0.39], 0.025);
+  tube(silver, [-0.36, 1.14, -0.39], [0.36, 1.14, -0.39], 0.018);
+  add(soft, ink, 0, 0.974, 0.176, 0.255, 0.083, 0.293);
+  for (let a of [-1, 1]) {
+    add(soft, ink, a * 0.303, 1.14, -0.39, 0.158, 0.05, 0.05);
+    tube(ink, [a * 0.235, 1.12, -0.39], [a * 0.34, 1.11, -0.46], 0.013);
+  }
+  add(drum, ink, 0, 0.35, 0.02, 0.234, 0.078, 0.234, 0, 0, pi / 2);
+  tube(ink, [0.064, r + 0.045, axle], [0.064, 0.45, 0.02], 0.011);
+  tube(ink, [0.064, r - 0.045, axle], [0.064, 0.25, 0.02], 0.011);
+  if (k === 8) {
+    add(soft, 0x9b582c, 0, 0.952, -0.631, 0.45, 0.265, 0.282);
+    for (let i = 0; i < 5; i++)
+      add(cube, 0xe2ac61, 0, 0.839 + i * 0.055, -0.631, 0.459, 0.024, 0.294);
+    for (let i = 0; i < 7; i++)
+      add(
+        new T.IcosahedronGeometry(0.063, 1),
+        i % 2 ? 0xffb724 : 0xffd845,
+        0.062 * (i - 3),
+        1.098,
+        -0.628 + 0.05 * Math.sin(i * 3),
+      );
+    add(cube, ink, 0, 0.811, 0.57, 0.298, 0.032, 0.53);
+    for (let s of [-1, 1])
+      tube(silver, [s * 0.068, r, 0.57], [s * 0.129, 0.81, 0.685], 0.014);
+  }
+  if (rough) {
+    add(drum, white, 0, 0.562, 0.047, 0.102, 0.216, 0.102, 0.23);
+    add(drum, 0x3882e6, 0, 0.679, 0.068, 0.071, 0.052, 0.071);
+  }
+  if (bmx)
+    for (let a of [-1, 1])
+      add(drum, silver, 0, r, a * axle, 0.062, 0.37, 0.062, 0, 0, pi / 2);
+  const wheel = paintGroup(),
+    crank = paintGroup();
+  wheel.add(
+    new T.TorusGeometry(r - 0.038, rough ? 0.044 : 0.034, 8, 40),
+    rubber,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    0,
+    pi / 2,
+  );
+  wheel.add(
+    new T.TorusGeometry(r - 0.077, 0.014, 6, 36),
+    bmx ? mangoYellow : silver,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    0,
+    pi / 2,
+  );
+  for (let i = 0; i < 10; i++)
+    wheel.add(
+      cube,
+      silver,
+      0,
+      0,
+      0,
+      0.009,
+      0.009,
+      r * 2 - 0.151,
+      (i * pi) / 10,
+    );
+  wheel.add(drum, ink, 0, 0, 0, 0.096, 0.139, 0.096, 0, 0, pi / 2);
+  wheel.add(cube, 0xffb500, 0, 0, r * 0.56, 0.025, 0.025, 0.078);
+  for (let s of [-1, 1]) {
+    crank.add(cube, silver, s * 0.107, 0.08 * s, 0, 0.028, 0.176, 0.03);
+    crank.add(cube, ink, s * 0.145, 0.16 * s, 0, 0.132, 0.04, 0.058);
+  }
+  const result = new T.Group(),
+    tyreMesh = wheel.merge(),
+    gears = crank.merge();
+  gears.name = "crank";
+  gears.position.set(...hub);
+  result.add(merge(), gears);
+  for (let s of [-1, 1]) {
+    let tire = tyreMesh.clone();
+    tire.name = s < 0 ? "front" : "rear";
+    tire.position.set(0, r, s * axle);
+    result.add(tire);
+  }
+  return result;
+}
+const mangoYellow = 0xffc02c;
+// The rider's feet follow the opposed cranks. Bend the two leg segments toward the handlebars.
+export function ridePose(p, vehicle, active) {
+  const enabled = !!active && !!fleet[vehicle.userData.model]?.bike;
+  if (!enabled && !p.riding) return;
+  if (!p.pedalLegs) {
+    p.pedalLegs = [];
+    for (let i of [0, 2]) {
+      let pieces = [];
+      for (let j = 0; j < 3; j++) {
+        let mesh = new T.Mesh(
+          soft,
+          p.limbs[i].children[j === 2 ? 2 : 0].material,
+        );
+        mesh.castShadow = true;
+        pieces.push(mesh);
+        p.add(mesh);
+      }
+      p.pedalLegs.push(pieces);
+    }
+  }
+  p.riding = enabled;
+  for (let i = 0; i < 2; i++) {
+    const [thigh, shin, shoe] = p.pedalLegs[i],
+      side = i ? 1 : -1;
+    thigh.visible = shin.visible = shoe.visible = enabled;
+    p.limbs[i * 2].visible = !enabled;
+    if (!enabled) continue;
+    let a = vehicle.userData.pedal || 0;
+    const hip = new T.Vector3(0.145 * side, 0.877, 0);
+    const foot = new T.Vector3(
+      0.145 * side,
+      0.224 + side * 0.16 * Math.cos(a),
+      -0.19 + side * 0.16 * Math.sin(a),
+    );
+    let knee = hip.clone().lerp(foot, 0.5);
+    const reach = hip.distanceTo(foot);
+    knee.z -= Math.sqrt(Math.max(0.01, 0.431 * 0.431 - (reach * reach) / 4));
+    for (const [segment, start, end] of [
+      [thigh, hip, knee],
+      [shin, knee, foot],
+    ]) {
+      const d = end.clone().sub(start);
+      segment.position.copy(start).lerp(end, 0.5);
+      segment.scale.set(0.189, d.length() + 0.042, 0.182);
+      segment.quaternion.setFromUnitVectors(
+        new T.Vector3(0, 1, 0),
+        d.normalize(),
+      );
+    }
+    shoe.position.copy(foot);
+    shoe.position.z -= 0.042;
+    shoe.scale.set(0.189, 0.112, 0.29);
+    p.limbs[i * 2 + 1].rotation.x = 1.047;
+  }
+  if (enabled) {
+    p.position.copy(vehicle.position);
+    p.position.y += 0.165;
+    p.rotation.y = vehicle.rotation.y;
+    p.translateZ(0.21);
+  }
+}
+
 const ironColor = 0x35464d;
 export function mount(container, k) {
-  if (!prototypes.has(k)) prototypes.set(k, carModel(k));
+  if (!prototypes.has(k))
+    prototypes.set(k, fleet[k].bike ? bicycle(k) : carModel(k));
   container.children.forEach((o) => {
     if (o.name === "tail") o.material.dispose();
   });
@@ -526,6 +865,7 @@ export function mount(container, k) {
     container.add(part);
   }
   container.userData.model = k;
+  container.userData.pedal = 0;
 }
 export function roll(group, speed, steer, dt, brake) {
   let r = fleet[group.userData.model]?.r || 0.35;
@@ -534,6 +874,10 @@ export function roll(group, speed, steer, dt, brake) {
       p.rotation.order = "YXZ";
       p.rotation.x -= (speed * dt) / r;
       if (p.name === "front") p.rotation.y = -steer * 0.41;
+    }
+    if (p.name === "crank") {
+      p.rotation.x -= speed * dt * 1.2;
+      group.userData.pedal = p.rotation.x;
     }
     if (p.name === "tail") p.material.color.setHex(brake ? 0xff5837 : 0x951a20);
   }

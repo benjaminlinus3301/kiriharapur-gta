@@ -1024,9 +1024,553 @@
           display: none;
         }
       }
+      body {
+        --sun: #ffc451;
+        --warm: #fff2cf;
+      }
+      #welcome {
+        display: none;
+      }
+      body.opening {
+        background: #234537 url("data:image/webp;base64,LANE_IMAGE") center
+          center/cover no-repeat;
+      }
+      body.opening::before {
+        background:
+          linear-gradient(
+            90deg,
+            #041f20d9 0%,
+            #0a24299c 25%,
+            #0e2d2926 54%,
+            transparent 75%
+          ),
+          linear-gradient(0deg, #291a0944, transparent 32%);
+        z-index: 0;
+      }
+      .opening #world {
+        pointer-events: none;
+        z-index: 1;
+      }
+      .opening > :not(#welcome, #world, script, audio) {
+        display: none !important;
+      }
+      .opening #welcome {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        overflow: hidden;
+        color: var(--warm);
+      }
+      #cover {
+        width: 62%;
+        position: absolute;
+        inset: 0 auto 0 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: safe center;
+        overflow-y: auto;
+        touch-action: pan-y;
+        padding: max(4vh, var(--top)) 0 max(4vh, var(--bottom))
+          max(7vw, var(--left));
+        gap: clamp(22px, 6vh, 70px);
+      }
+      #turnLook {
+        position: absolute;
+        right: 0;
+        width: 41%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      #brand {
+        text-shadow: 0 4px 12px #11202255;
+      }
+      #brand h1 {
+        color: #fff7d8;
+        font:
+          bold italic clamp(48px, min(9.4vw, 15vh), 158px)/1.05 Georgia,
+          serif;
+        letter-spacing: -0.065em;
+        text-shadow:
+          0 0.035em #7f421c,
+          0 0.065em #25251c88;
+        margin: 0.01em 0 0.06em -0.045em;
+      }
+      .over,
+      .villageLine,
+      .nameLabel,
+      #welcomeInfo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-transform: uppercase;
+        font: bold clamp(12px, 1.1vw, 17px)/1.4 system-ui;
+        letter-spacing: 0.19em;
+      }
+      .over {
+        color: #ffcb63;
+        letter-spacing: 0.25em;
+      }
+      .villageLine {
+        color: #ffe0a0;
+        letter-spacing: 0.24em;
+      }
+      .villageLine span {
+        font-size: 1.32em;
+        letter-spacing: 0.038em;
+      }
+      .villageLine i {
+        display: block;
+        height: 1px;
+        background: currentColor;
+        width: 44px;
+        opacity: 0.8;
+      }
+      #config {
+        width: min(395px, 43vw);
+        display: grid;
+        gap: 11px;
+      }
+      #nick {
+        outline: none;
+        box-shadow: inset 0 0 0 1px #ffedbd80;
+        background: #0d2625bf;
+        color: white;
+        font-size: 18px;
+        padding: 14px 18px;
+        margin: 0 0 4px;
+        border-radius: 13px;
+      }
+      #nick:focus {
+        box-shadow: inset 0 0 0 2px var(--sun);
+      }
+      .nameLabel {
+        font-size: 12px;
+        color: #ffefc6;
+        letter-spacing: 0.14em;
+      }
+      .playRow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      #welcome .playRow button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px 10px;
+        font-size: 16px;
+        gap: 10px;
+        font-weight: 750;
+      }
+      #startGame {
+        color: #212c23;
+        background: var(--sun);
+        box-shadow:
+          0 4px #b06b29,
+          0 7px 14px #11221152;
+      }
+      #customize {
+        background: #143c39;
+        border: 1px solid #ffdda46b;
+      }
+      #welcome .playRow button:hover {
+        filter: brightness(1.12);
+      }
+      #welcomeInfo {
+        font-size: 12px;
+        letter-spacing: 0.012em;
+        text-transform: none;
+        font-weight: 550;
+        opacity: 0.93;
+        padding-top: 6px;
+        text-shadow: 0 1px 5px #111;
+      }
+      #looksTitle {
+        font: bold italic clamp(27px, 4vw, 50px)/1.1 Georgia;
+      }
+      .editing #brand {
+        display: none;
+      }
+      .editing #config {
+        padding: clamp(14px, 2vw, 30px);
+        width: min(485px, 47vw);
+        background: #0c2928ef;
+        border: 1px solid #fcebbe38;
+        border-radius: 22px;
+      }
+      #palette {
+        display: grid;
+        gap: 10px;
+      }
+      #palette > div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 4px;
+      }
+      #palette label {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .choices {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      #palette button,
+      #randomLook {
+        padding: 7px 10px;
+        min-height: 34px;
+        border-radius: 9px;
+        color: var(--warm);
+        font-size: 13px;
+        background: #34534b;
+      }
+      #palette button[aria-pressed="true"] {
+        box-shadow:
+          0 0 0 2px var(--sun),
+          inset 0 0 0 2px #132b27;
+        color: white;
+      }
+      #palette .swatch {
+        width: clamp(25px, 2.8vw, 34px);
+        height: clamp(25px, 2.8vw, 34px);
+        min-height: 0;
+        border-radius: 50%;
+        background: var(--paint) !important;
+      }
+      #randomLook {
+        margin-top: 12px;
+        background: transparent;
+        color: #ffcf68;
+      }
+      #wardrobe {
+        min-width: 0;
+      }
+      #lobby #profileBtn {
+        color: #ffdc84;
+      }
+      #carNumber {
+        margin: 0;
+        padding: 4px 12px;
+        min-height: 0;
+        background: #182a36b8;
+        letter-spacing: 0.06em;
+      }
+      #garage #trial {
+        color: #ffdd8c;
+        background: #275047;
+      }
+      @media (orientation: portrait) {
+        body.opening {
+          background-position: 58% 50%;
+        }
+        body.opening::before {
+          background: linear-gradient(
+            180deg,
+            #072121ab,
+            transparent 32%,
+            transparent 51%,
+            #071f20e6 81%,
+            #091f20 100%
+          );
+        }
+        #cover {
+          inset: 0;
+          width: 100%;
+          align-items: center;
+          justify-content: space-between;
+          padding: calc(var(--top) + 9px) 4vw calc(var(--bottom) + 6px);
+          gap: 10px;
+        }
+        #turnLook {
+          top: 19%;
+          height: 43%;
+          width: 100%;
+        }
+        .editing #turnLook {
+          height: 29%;
+          top: 0;
+        }
+        #brand h1 {
+          font-size: min(15vw, 10vh);
+        }
+        .over,
+        .villageLine {
+          justify-content: center;
+          font-size: 11px;
+        }
+        #config {
+          width: min(93vw, 430px);
+          gap: 8px;
+        }
+        #welcomeInfo {
+          justify-content: center;
+          font-size: 11px;
+        }
+        .editing #cover {
+          justify-content: flex-end;
+          padding: 0 2vw var(--bottom);
+        }
+        .editing #config {
+          width: min(96vw, 465px);
+          max-height: 65dvh;
+          overflow-y: auto;
+          touch-action: pan-y;
+          padding: 15px;
+          gap: 9px;
+        }
+        #palette .swatch {
+          width: clamp(25px, 7.7vw, 34px);
+          height: clamp(25px, 7.7vw, 34px);
+        }
+        .editing #welcomeInfo {
+          display: none;
+        }
+        #garageBottom {
+          gap: 5px;
+          flex-wrap: wrap;
+        }
+        #garage #choose {
+          min-width: 110px;
+        }
+      }
+      @media (max-height: 580px) and (orientation: landscape) {
+        #cover {
+          padding: 13px 0 14px 5%;
+          gap: 14px;
+        }
+        #config {
+          gap: 5px;
+          width: 47vw;
+        }
+        #brand h1 {
+          font-size: min(9vw, 15vh);
+        }
+        #welcome .playRow button,
+        #nick {
+          padding: 10px 5px;
+          font-size: 14px;
+        }
+        #welcomeInfo,
+        .nameLabel,
+        .over,
+        .villageLine {
+          font-size: 10px;
+        }
+        .editing #config {
+          padding: 12px;
+          width: 51vw;
+        }
+        #looksTitle,
+        .editing #welcomeInfo {
+          display: none;
+        }
+        #palette {
+          gap: 6px;
+        }
+        #palette label,
+        #palette button,
+        #randomLook {
+          font-size: 12px;
+        }
+        #palette button,
+        #randomLook {
+          padding: 5px 7px;
+          min-height: 27px;
+        }
+        #randomLook {
+          margin-top: 7px;
+        }
+        #garage #trial {
+          padding: 8px;
+        }
+      }
+      @media (max-width: 450px) {
+        #palette button,
+        #randomLook {
+          padding: 6px;
+        }
+        #palette label {
+          font-size: 12px;
+        }
+        .choices {
+          gap: 5px;
+        }
+        #garage #previous,
+        #garage #next {
+          min-width: 37px;
+        }
+        #garage #trial {
+          font-size: 11px;
+          padding: 7px;
+        }
+        #welcome .playRow button {
+          font-size: 14px;
+          gap: 6px;
+        }
+      }
+
+      #garage #carNumber {
+        pointer-events: auto;
+        font-size: 13px;
+        min-height: 30px;
+        padding: 5px 12px;
+        letter-spacing: 0.04em;
+      }
+      #welcome .playRow button {
+        min-height: 44px;
+      }
+      #palette .choices button:focus-visible,
+      #welcome button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+      }
+      @media (orientation: portrait) and (max-height: 700px) {
+        #turnLook {
+          top: 21%;
+          height: 34%;
+        }
+        #config {
+          gap: 5px;
+        }
+        #nick {
+          padding: 10px 13px;
+        }
+        #looksTitle {
+          display: none;
+        }
+        #palette {
+          gap: 6px;
+        }
+        .editing #config {
+          max-height: 65dvh;
+          padding: 13px;
+        }
+        .editing #wardrobe {
+          overflow-y: auto;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 565px) {
+        #carTitle {
+          top: 2%;
+        }
+        #garage #carNumber {
+          min-height: 26px;
+          font-size: 11px;
+        }
+        #garage #sound {
+          font-size: 11px;
+          padding: 8px;
+        }
+        #garageBottom {
+          gap: 6px;
+        }
+        #carInfo {
+          font-size: 11px;
+        }
+        .editing #config {
+          flex-shrink: 0;
+        }
+      }
+      @media (max-width: 360px) {
+        #garage #choose {
+          min-width: 92px;
+        }
+        #garage #previous,
+        #garage #next {
+          min-width: 28px;
+          padding: 5px;
+        }
+        #palette > div {
+          flex-wrap: wrap;
+        }
+        .touch.driving footer button {
+          font-size: 12px;
+          min-width: 38px;
+        }
+      }
     </style>
   </head>
-  <body>
+  <body class="opening">
+    <div id="welcome">
+      <div id="cover">
+        <div id="brand">
+          <div class="over">
+            <svg viewBox="0 0 44 30" width="40" height="27" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M9 24a13 13 0 0 1 26 0ZM1 26h42v2H1z"
+              />
+              <path
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+                d="M22 2v5M6 8l4 4M38 8l-4 4M2 19l4 1M42 19l-4 1M13 4l2 4M31 4l-2 4"
+              />
+            </svg>
+            Warsu’s Summer
+          </div>
+          <h1>Kiriharapur</h1>
+          <div class="villageLine">
+            <span lang="hi">किरिहरापुर</span> <i></i> Online
+          </div>
+        </div>
+        <div id="config">
+          <div id="looksTitle" hidden>My character</div>
+          <label class="nameLabel" for="nick">Player name</label>
+          <input
+            id="nick"
+            autocomplete="off"
+            maxlength="16"
+            value="Warsu"
+            spellcheck="false"
+            placeholder="Warsu"
+          />
+          <div id="wardrobe" hidden>
+            <div id="palette"></div>
+            <button id="randomLook">Shuffle outfit</button>
+          </div>
+          <div class="playRow">
+            <button id="startGame">
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M5 3Q5 1 7 2L22 11Q24 12 22 13L7 22Q5 23 5 21Z"
+                /></svg
+              ><span id="playLabel">Play</span>
+            </button>
+            <button id="customize">
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+              >
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                  d="M8 3Q12 10 16 3L23 7L20 13L17 11V22H7V11L4 13L1 7Z"
+                /></svg
+              ><span id="editLabel">Customize</span>
+            </button>
+          </div>
+          <div id="welcomeInfo">Public village · 8 per room · Voice off</div>
+        </div>
+      </div>
+      <div id="turnLook" aria-label="Drag to turn character"></div>
+    </div>
+
     <header>
       <small>WARSU'S SUMMER</small>
       <h1>Kiriharapur</h1>
@@ -1056,6 +1600,7 @@
       ><button id="gun" data-key="G">Paint gun</button
       ><button id="reload" data-key="R" hidden>Reload</button
       ><button id="hit" data-key="F">Punch</button
+      ><button id="horn" data-key="H" hidden>Horn</button
       ><button id="brake" data-key="Space" hidden>Brake</button
       ><button id="act" data-key="E"></button>
     </footer>
@@ -1086,7 +1631,7 @@
       </div>
       <button id="cancelGarage">Close</button>
       <div id="carTitle">
-        <span id="carNumber"></span>
+        <button id="carNumber" title="Switch between cars and cycles"></button>
         <div id="carName"></div>
         <div id="carInfo"></div>
       </div>
@@ -1094,22 +1639,15 @@
         <button id="previous" aria-label="Previous vehicle">‹</button
         ><button id="choose">Drive</button
         ><button id="next" aria-label="Next vehicle">›</button>
+        <button id="trial">Time trial</button>
       </div>
     </dialog>
     <dialog id="places"></dialog>
     <dialog id="lobby">
       <h2>Play online</h2>
       <div id="status">Solo mode</div>
-      <label>Your name<input id="nick" maxlength="16" value="Warsu" /></label>
-      <label
-        >Shirt<select id="shirt">
-          <option value="14300448">Chilli red</option>
-          <option value="2405298">River blue</option>
-          <option value="16758048">Marigold</option>
-          <option value="4299089">Mango green</option>
-        </select></label
-      >
-      <button id="main">Main server · Join without code</button>
+      <button id="profileBtn">Edit character</button>
+      <button id="main">Find a public server</button>
       <section id="setup">
         <button id="create">Create custom room</button>
         <input
@@ -1130,10 +1668,10 @@
         <button id="leave">Leave · Play solo</button>
       </section>
       <p>
-        8 players per room. The main village is public. Share custom codes only
-        with friends. Direct connections can reveal your IP. Voice starts off.
-        When enabled, everyone using voice receives it. Distance changes
-        playback volume. Keep the host tab open.
+        8 players per room. The game finds a public server with a free place.
+        Share custom codes only with friends. Direct connections can reveal your
+        IP. Voice starts off. When enabled, everyone using voice receives it.
+        Distance changes playback volume. Keep the host tab open.
       </p>
       <button id="back">Back to village</button>
     </dialog>

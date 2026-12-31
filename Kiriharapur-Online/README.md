@@ -1,10 +1,14 @@
 # Kiriharapur Online
 
-Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The built index.html includes the game, Three.js, PeerJS and the original summer music. On the first move, music starts. Tap HD to switch to Lite and lower the graphics cost.
+Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The built index.html includes the game, Three.js, PeerJS and the original summer music. Play starts the music and connects to a room. Tap HD to switch to Lite and lower the graphics cost.
+
+## Home and character
+
+Start as Warsu or type a different name. Use Customize for shirt, trousers, shoes, headwear and glasses. Drag the character to rotate the preview, or try Shuffle outfit. Play saves your choices in this browser and enters the game. The room button offers Edit character during play. Resume returns to your existing session. An invite link waits for Join room before connecting. Only the display name and appearance are shared with other players, along with the existing live game state.
 
 ## Driving and touch controls
 
-Open **Garage** or press **V**. Browse four original models with the side buttons or the left and right arrow keys. Choose **Drive** or press Enter to spawn and drive a repaired car near your position. The gold Savera is also parked by Warsu’s home. Use E or the action button to get in or out. Press Escape or Close to leave the garage without switching.
+Open **Garage** or press **V**. Browse eleven original models with the side buttons or the left and right arrow keys. Select Show cycles or Show cars to jump between categories. Choose **Drive** or **Ride** to spawn and drive a repaired car near your position. The gold Savera is also parked by Warsu’s home. Use E or the action button to get in or out. Press Escape or Close to leave the garage without switching.
 
 | Model | Body | Top speed |
 | --- | --- | ---: |
@@ -12,6 +16,15 @@ Open **Garage** or press **V**. Browse four original models with the side button
 | Baaz GT | Sport coupé | 137 km/h |
 | Pahadi | Trail 4×4 | 76 km/h |
 | Neel | Farm pickup | 68 km/h |
+| Tara | City hatchback | 97 km/h |
+| Noor | Touring wagon | 104 km/h |
+| Jalsa | Festival van | 68 km/h |
+| Raat | Midnight racer | 155 km/h |
+| Aam | Market cycle | 24 km/h |
+| Pawan | Mountain bike | 38 km/h |
+| Bijli | BMX cycle | 29 km/h |
+
+H sounds a horn or a bicycle bell. Time trial starts a nine-gate village loop with the selected model. Follow the gold gates and minimap line. Each vehicle has its own local best time. Exit the vehicle to end a run.
 
 On touchscreens the left stick moves Warsu relative to the camera. When driving, push up for throttle, down for reverse and sideways to steer. The right stick looks around, or aims when using the paint gun. Both sticks support independent touches. Dragging the scene also rotates the camera. While driving, hold Brake or Space to stop. W/S accelerate or reverse, A/D steer.
 
@@ -19,9 +32,9 @@ Impacts cause recoil, sound and particles. Hard impacts reduce vehicle condition
 
 ## Online play
 
-By default the game attempts to join one shared Main village. The first browser to claim the village ID becomes its host. Up to eight people can participate including the host. When full, new players can roam solo while automatically retrying or start their own room. Remaining players attempt to elect a new public host after a disconnect. A browser must be active to host. GitHub Pages serves the game files, while the free PeerJS broker introduces browsers. There is no always-running dedicated game process or permanent world save.
+Play tries S1 first. If all eight slots are taken or an existing host cannot be reached, it tries S2, S3 and S4 in order. Each room has up to eight people including the host. If all four are unavailable, the game offers a custom room or solo play. The first browser to claim each village ID becomes its host. Remaining players attempt to elect a new public host after a disconnect. A browser must be active to host. GitHub Pages serves the game files, while the free PeerJS broker introduces browsers. There is no always-running dedicated game process or permanent world save.
 
-Select the room button at the top (Main, Custom or Offline) to set a nickname and shirt colour, view scores, leave, or create a custom room. Copy the invite link or share the 12-character code privately. The host must remain in a custom room. To return, select Main server.
+Select the room button at the top (S1–S4, Custom or Offline) to set a nickname and shirt colour, view scores, leave, or create a custom room. Copy the invite link or share the 12-character code privately. The host must remain in a custom room. To return, select Find a public server.
 
 Direct WebRTC peers may learn each other's IP addresses. Only share codes with trusted people. Room codes are bearer invitations, not accounts. Voice starts off. Choose Voice off and approve microphone access to talk to other voice participants. Mic live stops capture. Distance is a local playback effect only. This build uses STUN. Networks blocking direct connections may require a TURN relay configured under broker in online.js. Use temporary credentials provided by a server, never commit permanent secrets.
 
@@ -36,6 +49,7 @@ Direct WebRTC peers may learn each other's IP addresses. Only share codes with t
 
 Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run build. Copy the resulting index.html to the repository root for GitHub Pages. Both HTML files should match. GitHub Pages uses main and the root directory. Keep the included license files.
 
+- profile.js handles the wardrobe, saved preferences and character preview. lane.webp is the original home background.
 - game.js handles the scene, character, controls, activities, map and scoring. Negative Z is north. Coordinates use approximate metres.
 - vehicles.js contains the original vehicle geometry and specs. drive.js handles movement, collisions, particles and vehicle sounds. touch.js handles independent joysticks.
 - district.js contains the new buildings and fast travel points.
