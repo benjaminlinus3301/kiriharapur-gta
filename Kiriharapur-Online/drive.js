@@ -4,28 +4,20 @@ const { sin, cos, abs, hypot, sign, min, max } = Math;
 const clamp = (n, l, h) => max(l, min(n, h));
 export function barriers(solid, trees) {
   let obstacles = solid
-    .map(([x, z, w, d]) => [x, z, w, d, "stone"])
+    .map(([x, z, w, d, kind]) => [x, z, w, d, kind || "stone"])
     .filter((o) => o[0] !== 50 || o[1] !== -65);
   const post = (x, z, r = 0.19, kind = "metal") =>
     obstacles.push([x, z, r, r, kind]);
   trees.forEach(([x, z]) => post(x, z, 0.25, "wood"));
-  for (let j = 0; j < 9; j++) post(-4.4, j * 14 - 57, 0.12);
+  for (let j = 2; j < 9; j++) post(-4.4, j * 14 - 57, 0.12);
   for (let a of [-1, 1]) {
     for (let x of [58, -60]) post(x + a * 2, 26);
     post(17 + a * 2, 11);
-    obstacles.push(
-      [-57 + a * 10, -30, 0.16, 8, "metal"],
-      [-57 + a * 6, -22, 4, 0.17, "stone"],
-    );
   }
   for (let z of [0, 18]) post(58, z, 0.34, "wood");
   for (let i = -2; i <= 2; i++) post(60 + i * 3.1, 48, 0.42);
-  post(-57, -33);
-  obstacles.push(
-    [-5.8, -28, 1.74, 0.8, "wood"],
-    [3.82, -6.75, 0.76, 1.26, "wood"],
-    [-8, 64, 1.82, 4.12, "metal"],
-  );
+
+  obstacles.push([-8, 64, 1.82, 4.12, "metal"]);
   for (let [x, z] of [
     [-3.6, 1],
     [3.65, -13],

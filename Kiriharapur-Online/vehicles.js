@@ -300,7 +300,7 @@ function tyre(radius, sport, offroad) {
     }
   return merge();
 }
-function carModel(k) {
+function carModel(k, driven = false) {
   const spec = fleet[k],
     { paint: c, r, axle } = spec,
     W = spec.width / 2,
@@ -330,7 +330,8 @@ function carModel(k) {
     ]),
     c,
   );
-  add(
+  const panes = paintGroup();
+  (driven ? panes.add : add)(
     shell([
       [belt - 0.025, base, front, rear, 0.128],
       [roof - 0.09, width, A, B, 0.15],
@@ -624,6 +625,72 @@ function carModel(k) {
   const group = new T.Group(),
     body = merge();
   group.add(body);
+  // Right hand drive. The driver sits behind transparent glazing in NPC vehicles.
+  if (driven) {
+    const pane = panes.merge();
+    Object.assign(pane.material, {
+      transparent: true,
+      opacity: 0.25,
+      depthWrite: false,
+    });
+    pane.castShadow = false;
+    group.add(pane);
+    const cab = paintGroup(),
+      head = new T.SphereGeometry(0.5, 12, 9),
+      skin = 0xc07a4f;
+    let y = roof - 0.344,
+      z = Math.max(A + 0.24, -0.26);
+    cab.add(soft, 0x122932, 0.38, y - 0.33, z + 0.18, 0.49, 0.75, 0.16);
+    cab.add(
+      soft,
+      k === 2 ? 0xffb53c : 0xe95946,
+      0.38,
+      y - 0.408,
+      z,
+      0.48,
+      0.53,
+      0.36,
+    );
+    cab.add(head, skin, 0.38, y, z, 0.341, 0.394, 0.347);
+    cab.add(head, 0x291d1b, 0.38, y + 0.128, z + 0.017, 0.355, 0.216, 0.356);
+    for (let j of [-1, 1]) {
+      cab.add(
+        head,
+        ink,
+        0.38 + j * 0.076,
+        y + 0.01,
+        z - 0.156,
+        0.037,
+        0.043,
+        0.023,
+      );
+      cab.add(
+        soft,
+        skin,
+        0.38 + j * 0.205,
+        y - 0.287,
+        z - 0.23,
+        0.094,
+        0.114,
+        0.452,
+        -0.23,
+      );
+    }
+    cab.add(
+      new T.TorusGeometry(0.199, 0.024, 6, 21),
+      ink,
+      0.38,
+      y - 0.32,
+      z - 0.44,
+      1,
+      1,
+      1,
+      -0.37,
+    );
+    const driver = cab.merge();
+    driver.name = "driver";
+    group.add(driver);
+  }
   const wheel = tyre(r, sport, trail);
   for (let s of [-1, 1])
     for (let q of [-1, 1]) {
@@ -852,14 +919,15 @@ export function ridePose(p, vehicle, active) {
 }
 
 const ironColor = 0x35464d;
-export function mount(container, k) {
-  if (!prototypes.has(k))
-    prototypes.set(k, fleet[k].bike ? bicycle(k) : carModel(k));
+export function mount(container, k, driven = false) {
+  const key = driven && !fleet[k].bike ? k + fleet.length : k;
+  if (!prototypes.has(key))
+    prototypes.set(key, fleet[k].bike ? bicycle(k) : carModel(k, driven));
   container.children.forEach((o) => {
     if (o.name === "tail") o.material.dispose();
   });
   container.clear();
-  const clone = prototypes.get(k).clone();
+  const clone = prototypes.get(key).clone();
   for (let part of [...clone.children]) {
     if (part.name === "tail") part.material = part.material.clone();
     container.add(part);

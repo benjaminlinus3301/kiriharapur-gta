@@ -6,6 +6,15 @@ Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The built index.ht
 
 Start as Warsu or type a different name. Use Customize for shirt, trousers, shoes, headwear and glasses. Drag the character to rotate the preview, or try Shuffle outfit. Play saves your choices in this browser and enters the game. The room button offers Edit character during play. Resume returns to your existing session. An invite link waits for Join room before connecting. Only the display name and appearance are shared with other players, along with the existing live game state.
 
+## Main street and riverside
+
+Press M or tap Map. Fast travel has stops along Main street, Riverside and Around the village. Walk with W/S and steer with A/D or use the left thumbstick. E and the gold action button do the same thing.
+
+- **Hero Garage** sits at the north end of the home lane. The blue grid glazing, dark top cladding, lattice panels, striped sign, split staircases and metal rails follow the supplied showroom photograph. It is a stylized model. Walk to either end of the steps and turn inwards to go upstairs. Use Browse near the steps or in the showroom. Drive or Ride delivers the selected model outside, facing the village. Garage is still available anywhere as a shortcut.
+- Three additional cars and three cycles are parked beside the roads near the east and west lanes, home, bus stand, cricket field and school. Approach a vacant vehicle and choose Drive or Ride. The previous vehicle stays where you left it when you switch roadside vehicles. Each player's parked fleet is local. Active player vehicles and the four moving villagers are shared. The room host simulates traffic along two lanes. Drivers slow for obstructions.
+- Visit **पप्पू पान भंडार** and use Paan ₹5 for meetha paan. A session starts with ₹50. Each mango picked up in the grove earns ₹5. Chai, fruit and bazaar snacks are free. Approach the left side of the food counter for samosas and the right side for jalebi. Using the action button consumes the item, restores three training hearts and boosts sprint speed for 30 seconds.
+- **DPS स्कूल केडापुर** is next to the river. Walk straight through the gate to the classroom. Go west over the steel bridge to **दरगाह हचत उजाहिदीन**. Both landmarks, the showroom, Warsu’s home and Larsiya Library have walkable interiors. The bridge is the crossing for pedestrians, cycles and cars.
+
 ## Driving and touch controls
 
 Open **Garage** or press **V**. Browse eleven original models with the side buttons or the left and right arrow keys. Select Show cycles or Show cars to jump between categories. Choose **Drive** or **Ride** to spawn and drive a repaired car near your position. The gold Savera is also parked by Warsu’s home. Use E or the action button to get in or out. Press Escape or Close to leave the garage without switching.
@@ -52,7 +61,8 @@ Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run bui
 - profile.js handles the wardrobe, saved preferences and character preview. lane.webp is the original home background.
 - game.js handles the scene, character, controls, activities, map and scoring. Negative Z is north. Coordinates use approximate metres.
 - vehicles.js contains the original vehicle geometry and specs. drive.js handles movement, collisions, particles and vehicle sounds. touch.js handles independent joysticks.
-- district.js contains the new buildings and fast travel points.
+- district.js contains district buildings and fast travel points. landmarks.js builds the showroom, school, bridge, river and dargah. Keep floorAt aligned with the showroom stairs.
+- market.js defines kiosks, shopkeepers, food models and effects. street.js defines parked vehicles, driving routes and synchronized NPC traffic.
 - atmosphere.js contains procedural road and tree textures, sky, lighting details and birds.
 - online.js manages main hosting, failover, custom invitations, avatar snapshots and opt-in voice. Change CAPACITY consistently across clients. Choose a new MAIN identifier for a separate public world.
 - shell.html supplies the HUD and dialogs. build.cjs bundles the page. check.cjs exercises geometry and game logic with a stub display.

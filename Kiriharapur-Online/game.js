@@ -1,3 +1,18 @@
+import {
+  market,
+  merchants,
+  stalls,
+  closestStall,
+  refreshments,
+} from "./market.js";
+import {
+  parking,
+  streetLife,
+  footprint,
+  nearestRide,
+  contains,
+} from "./street.js";
+import { landmarks, floorAt, atGarage } from "./landmarks.js";
 import { setupProfile, dress } from "./profile.js";
 import { fleet, mount, roll, ridePose } from "./vehicles.js";
 import {
@@ -180,7 +195,7 @@ const wallMaps = [0, 1, 2].map((type) => {
 function house(x, z, angle, name, i) {
   let h =
       i === 1 ||
-      (z === -21 && x === 9) ||
+      (z === -21 && x === 12) ||
       (z === -9 && x === -9) ||
       (z === 20 && x < 0)
         ? 6.6
@@ -204,7 +219,8 @@ function house(x, z, angle, name, i) {
   wall.position.set(x, h / 2, z);
   wall.rotation.y = angle;
   wall.receiveShadow = true;
-  scene.add(wall);
+  const open = i === 0 || i === 5;
+  if (!open) scene.add(wall);
   if (i !== 3) {
     b(cream, 0, h + 0.86, 3.94, 8.2, 0.12, 0.28);
     for (let j of [-1, 1]) {
@@ -216,9 +232,10 @@ function house(x, z, angle, name, i) {
           b(teal, j * 4.105, 1.95, v + k * 0.21, 0.04, 1.4, 0.055);
       }
       b(cream, j * 0.92, 1.26, 4.13, 0.14, 2.55, 0.19);
-      for (let f = 0; f < 4; f++)
-        b(0x255e57, j * 0.34, 0.4 + f * 0.51, 4.16, 0.56, 0.39, 0.04);
-      b(0xf0b257, j * 0.1, 1.17, 4.21, 0.05, 0.24, 0.08);
+      if (!open)
+        for (let f = 0; f < 4; f++)
+          b(0x255e57, j * 0.34, 0.4 + f * 0.51, 4.16, 0.56, 0.39, 0.04);
+      if (!open) b(0xf0b257, j * 0.1, 1.17, 4.21, 0.05, 0.24, 0.08);
     }
     for (let j = -8; j <= 8; j++)
       b(0x9b7254, j * 0.44, h + 0.22, 4.04, 0.42, 0.18, 0.1);
@@ -264,9 +281,55 @@ function house(x, z, angle, name, i) {
     for (let j = 0; j < 6; j++)
       b(cloth[j], j * 0.86 - 2.5, 4.11, 5.27, 0.77, 1.03, 0.046);
   }
-  solid.push([x, z, 4.2, 4.2]);
-  b(c, 0, h / 2, 0, 8, h, 8);
-  b(0x906953, 0, 0.24, 0, 8.1, 0.48, 8.1);
+  if (open) {
+    // Both doors face east. Wall segments leave a real passage through the shell.
+    function partition(tint, u, v, w, d, h = 3.62) {
+      b(tint, u, h * 0.5, v, w, h, d);
+      solid.push([X(u, v), Z(u, v), d / 2, w / 2]);
+    }
+    partition(c, 0, -3.9, 8, 0.2);
+    b(cream, 0, 0.024, 0, 8, 0.11, 8);
+    b(0x934626, 0, 0.09, -0.43, 3.45, 0.024, 4.71);
+    b(0xeda850, 0, 0.105, -0.43, 2.47, 0.013, 3.76);
+    for (let j of [-1, 1]) {
+      partition(c, j * 3.92, 0, 0.22, 8);
+      partition(c, j * 2.51, 3.93, 3.03, 0.18);
+      partition(teal, j * 1.03, 3.15, 0.11, 1.52, 2.41);
+      b(0xf5a951, j * 1.14, 1.26, 2.57, 0.12, 0.13, 0.09);
+      if (i === 5) {
+        partition(0x6c3926, j * 3.33, -0.38, 0.58, 5.73, 2.3);
+        for (let level = 0; level < 4; level++)
+          for (let q = 0; q < 29; q++) {
+            b(
+              cloth[(q * 3 + level + Math.floor(q / 3)) % 6],
+              j * 2.99,
+              0.31 + level * 0.55,
+              q * 0.19 - 3,
+              0.22,
+              0.38 + (q % 3) * 0.044,
+              0.169,
+            );
+          }
+      } else {
+        partition(0x8b542b, 2.64 * j, -1.5, 1.48, 3.78, 0.48);
+        b(j > 0 ? teal : red, 2.64 * j, 0.52, -1.5, 1.45, 0.12, 3.73);
+        b(cream, 2.64 * j, 0.69, -2.82, 1.21, 0.22, 0.64);
+      }
+    }
+    b(c, 0, 3.04, 3.93, 2.2, 1.14, 0.18);
+    sign(
+      i === 5 ? "Larsiya • पुस्तकालय" : "घर  •  Warsu",
+      x - 3.75,
+      2.19,
+      z,
+      4.4,
+      angle,
+    );
+  } else {
+    solid.push([x, z, 4.2, 4.2]);
+    b(c, 0, h / 2, 0, 8, h, 8);
+    b(0x906953, 0, 0.24, 0, 8.1, 0.48, 8.1);
+  }
   b(cream, 0, h, 0, 8.5, 0.22, 8.5);
   for (let j of [-1, 1]) {
     b(c, 0, h + 0.43, j * 3.94, 8, 0.76, 0.17);
@@ -278,9 +341,11 @@ function house(x, z, angle, name, i) {
       b(0x927859, j * 2.55 + f, 1.75, 4.09, 0.045, 1.46, 0.05);
     if (h > 4) b(teal, j * 2, 5, 4.02, 1.6, 1.6, 0.08);
   }
-  b(0x583f32, 0, 1.23, 4.03, 1.65, 2.46, 0.12);
-  b(teal, 0, 1.18, 4.11, 1.39, 2.36, 0.07);
-  b(cream, 0, 0.13, 4.33, 2.5, 0.26, 0.72);
+  if (!open) {
+    b(0x583f32, 0, 1.23, 4.03, 1.65, 2.46, 0.12);
+    b(teal, 0, 1.18, 4.11, 1.39, 2.36, 0.07);
+    b(cream, 0, 0.13, 4.33, 2.5, 0.26, 0.72);
+  }
   if (name) sign(name, X(0, 4.26), 3.05, Z(0, 4.26), 5.3, angle);
   if (i === 2) {
     for (let j = 0; j < 14; j++)
@@ -325,6 +390,13 @@ function house(x, z, angle, name, i) {
 }
 function tree(x, z) {
   let h = 4.4 + R() * 4;
+  if (
+    Math.abs(x + 87) < 9 ||
+    (x < -50 && z < -40 && z > -55 && x > -123) ||
+    (x < -36 && Math.abs(z + 32) < 5) ||
+    (x <= -50 && z === -38)
+  )
+    return;
   trees.push([x, z, h]);
   cyl(0x775537, x, h * 0.38, z, 0.51, h * 0.76, 0.51);
   for (let j = 0; j < 13; j++) {
@@ -363,7 +435,7 @@ for (let i = -7; i <= 7; i++)
     if (R() < 0.83) tree(x + 11, z + 10);
   }
 const roads = [
-  [-30, -32, -65, -32],
+  [-30, -32, -127, -32],
   [58, 32, 82, 32],
   [82, 32, 82, 62],
   [82, 62, 60, 62],
@@ -374,8 +446,8 @@ const roads = [
   [26, -86, 78, -86],
   [-30, -32, 0, -32],
   [-30, -32, -30, 32],
-  [-96, 32, 85, 32],
-  [26, -86, -86, -41],
+  [-72, 32, 85, 32],
+  [26, -86, -70, -59],
   [26, -86, 97, -108],
   [26, -32, 26, 32],
 ];
@@ -438,7 +510,7 @@ house(-9, 97, pi / 2, stops[5][2], 5);
 for (let a of [-1, 1])
   for (let z of [-21, -9, 6, 20, 46])
     if (!((a === -1 && z === 6) || (a === 1 && z === -9)))
-      house(a * 9, z, (-a * pi) / 2);
+      house(a === 1 && z === -21 ? 12 : a * 9, z, (-a * pi) / 2);
 for (let z of [-21, -8, 7, 20]) {
   house(35, z, -pi / 2);
   if (z !== -21) house(-39, z, pi / 2);
@@ -448,7 +520,7 @@ for (let x of [-15, 16]) house(x, -42, 0);
 for (let z of [-27, -15, -1, 13, 26, 39, 56])
   for (let a of [-1, 1]) tree(a * (5.5 + R()), z);
 for (let i = 0; i < 15; i++) tree(-50 - R() * 24, 5 + R() * 19);
-for (let j = 0; j < 9; j++) {
+for (let j = 2; j < 9; j++) {
   let z = j * 14 - 57;
   cyl(0x88796a, -4.4, 3.6, z, 0.21, 7.2, 0.21);
   box(iron, -4.4, 6.9, z, 1.6, 0.12, 0.13);
@@ -469,6 +541,7 @@ for (let i = 0; i < 3000; i++) {
   let a = R() * 160 - 80,
     b = R() * 160 - 80;
   if (
+    (b < -36 && a < 9 && b > -54) ||
     roads.some(([x, z, u, v]) =>
       Math.abs(x - u) < 1 ? Math.abs(a - x) < 5 : Math.abs(b - z) < 5,
     )
@@ -551,6 +624,20 @@ const starlight = new T.Points(
 scene.add(starlight);
 
 district({ box, cyl, ball, sign, solid, obj, iron, cream, teal, red, pi });
+market({ box, cyl, ball, obj, solid, sign, cream, teal, red, iron });
+const west = landmarks({
+  scene,
+  box,
+  cyl,
+  ball,
+  sign,
+  solid,
+  tree,
+  cream,
+  iron,
+  teal,
+  red,
+});
 const air = villageAir({ scene, sky, roads, trees, box, ball, cyl, lamps });
 for (let [k, list] of batches.entries()) {
   let m = new T.InstancedMesh(geo[k], new T.MeshLambertMaterial(), list.length);
@@ -689,7 +776,7 @@ for (let i of [-1, 1]) {
 box(0xf9cd74, 0, 1.329, 0.326, 0.134, 0.079, 0.025, 0, 0, 0, hero);
 const villagers = stops.map(([x, z], i) => {
   let p = person(cloth[(i + 2) % 6]);
-  p.position.set(x - 2, 0.08, z);
+  p.position.set(x - (i === 1 || i === 6 ? 3.75 : 2), 0.08, z);
   p.rotation.y = -2;
   return p;
 });
@@ -718,8 +805,12 @@ let x = 0,
 const garage = $("garage"),
   fx = effectsForCar(scene),
   motion = new Motion(),
-  obstacles = barriers(solid, trees);
-const car = new T.Group();
+  obstacles = [...barriers(solid, trees), west.garageBoundary];
+const sellers = merchants(person),
+  snacks = refreshments(hero);
+const parked = parking(scene),
+  villageTraffic = streetLife(scene, person);
+let car = new T.Group();
 scene.add(car);
 car.position.set(1.58, 0.08, 2);
 let variant = 0,
@@ -903,20 +994,23 @@ $("sound").onclick = () => {
   fx.mute(muted);
   $("sound").textContent = muted ? "Vehicle sounds off" : "Vehicle sounds on";
 };
-function traffic() {
-  let active = [];
+function traffic(includeTraffic = true) {
+  const active = parked.map(footprint);
+  if (includeTraffic)
+    for (const d of villageTraffic.drivers) active.push(footprint(d.vehicle));
   for (let { state: s } of remotes.values()) {
     if (s.drive) {
       const spec = fleet[s.model] || fleet[0];
       active.push([s.x, s.z, spec.width / 2, spec.length / 2, "metal", s.yaw]);
     } else if (s.height < 1.2) active.push([s.x, s.z, 0.27, 0.27, "soft"]);
   }
-  for (let npc of [...villagers, coach])
+  for (let npc of [...villagers, ...sellers, coach])
     active.push([npc.position.x, npc.position.z, 0.31, 0.31, "soft"]);
   return active;
 }
 function setDriving(value) {
   drive = value;
+  arrivalFocus = 0;
   hero.visible = !value || !!fleet[variant].bike;
   ridePose(hero, car, false);
   checkpoint = -1;
@@ -964,6 +1058,7 @@ function exitVehicle() {
       b = z + sx * side + cx * back;
     if (
       absBound(a, b) &&
+      !traffic().some((r) => contains(r, a, b, 0.31)) &&
       !obstacles.some(
         ([u, v, w, d]) =>
           Math.abs(a - u) < w + 0.31 && Math.abs(b - v) < d + 0.31,
@@ -989,8 +1084,31 @@ function choose() {
   let nearby = traffic(),
     found = false,
     heading = drive ? yaw : -car.rotation.y;
-  const free = (a, b, r) => !contact(a, b, r, choice, obstacles, nearby);
-  if (
+  const free = (a, b, r) =>
+    !contact(a, b, r, choice, obstacles, nearby) &&
+    !(
+      Math.abs(a + 9) < 4.27 &&
+      (Math.abs(b - 6) < 4.27 || Math.abs(b - 97) < 4.27)
+    );
+  if (!drive && atGarage(x, z)) {
+    // The workshop delivers at street level, even when the player stands upstairs.
+    heading = Math.PI;
+    for (let [u, v] of [
+      [0, -23],
+      [0, -18],
+      [0, -12],
+      [10, -32],
+      [-12, -32],
+    ]) {
+      const r = u === 0 ? Math.PI : (Math.sign(u) * Math.PI) / 2;
+      if (free(u, v, r)) {
+        heading = r;
+        car.position.set(u, 0.09, v);
+        found = true;
+        break;
+      }
+    }
+  } else if (
     (drive || hypot(x - car.position.x, z - car.position.z) < 4) &&
     free(car.position.x, car.position.z, heading)
   )
@@ -1046,7 +1164,7 @@ function crash(a, b, kind, amount) {
     kind === "soft"
       ? "Emergency stop"
       : kind === "water"
-        ? "Pond edge"
+        ? "Water’s edge"
         : kind === "edge"
           ? "Village boundary"
           : "Impact • " + Math.round(100 - motion.damage) + "% condition",
@@ -1074,6 +1192,7 @@ function updateDash() {
   $("health").title = Math.ceil(100 - motion.damage) + "% condition";
 }
 function look(dx, dy) {
+  arrivalFocus = 0;
   if (drive) {
     lookAngle += dx;
     lookHold = 1.1;
@@ -1148,7 +1267,26 @@ function act() {
     exitVehicle();
     return;
   }
-  if (hypot(car.position.x - x, car.position.z - z) < 3.9) {
+  const stall = closestStall(x, z);
+  if (stall >= 0) {
+    if (snacks.serve(stall, t, say)) health = 3;
+    return;
+  }
+  if (atGarage(x, z)) {
+    openGarage();
+    return;
+  }
+  const vehicle = nearestRide([car, ...parked], x, z);
+  if (vehicle) {
+    if (vehicle !== car) {
+      const i = parked.indexOf(vehicle);
+      car.userData.damage = motion.damage;
+      parked[i] = car;
+      car = vehicle;
+      variant = car.userData.model;
+      motion.reset();
+      motion.damage = car.userData.damage || 0;
+    }
     if (
       contact(
         car.position.x,
@@ -1177,64 +1315,92 @@ function act() {
 }
 $("act").onclick = act;
 const panel = $("places");
+let arrivalFocus = 0;
+function travel(a, b, r, focus = 0) {
+  setDriving(false);
+  arrivalFocus = focus;
+  height = velocity = 0;
+  const rides = [
+    car,
+    ...parked,
+    ...villageTraffic.drivers.map((d) => d.vehicle),
+  ].map(footprint);
+  // A parked vehicle might occupy the normal arrival spot.
+  outer: for (const dist of [0, 1, 2, 3, 4, 5]) {
+    for (let j = 0; j < 8; j++) {
+      let u = a + sin((j * pi) / 4) * dist,
+        v = b + cos((j * pi) / 4) * dist;
+      if (
+        solid.some((o) => contains(o, u, v, 0.3)) ||
+        rides.some((o) => contains(o, u, v, 0.32))
+      )
+        continue;
+      x = u;
+      z = v;
+      break outer;
+    }
+  }
+  yaw = avatarYaw = r;
+  pitch = 0.16;
+  until = 0;
+  panel.close();
+}
 function menu() {
-  keys = {};
+  clearControls();
   if (armed) arm(false);
   bat = false;
-  panel.innerHTML = "<h2>Village map · Travel</h2>";
-  stops.forEach(([a, b, n], i) => {
-    let btn = document.createElement("button");
-    btn.textContent =
-      (done.has(i) ? "✓ " : "") +
-      n +
-      "   ·   " +
-      Math.round(hypot(a - x, b - z)) +
-      " m";
-    btn.onclick = () => {
-      setDriving(false);
-      x = a;
-      z = b + 1;
-      yaw = i === 4 ? 0 : -0.42;
-      until = 0;
-      panel.close();
-    };
+  panel.innerHTML = "<h2>Kiriharapur <span>Fast travel</span></h2>";
+  function add(label, action, style = "") {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    btn.className = style;
+    btn.onclick = action;
     panel.append(btn);
+  }
+  function section(label) {
+    let h = document.createElement("h3");
+    h.textContent = label;
+    panel.append(h);
+  }
+  section("Main street");
+  destinations.forEach(([a, b, n, r], i) => {
+    if (i === 5) section("Riverside");
+    if (i === 8) section("Around the village");
+    add(
+      n,
+      () => {
+        travel(a, b, r, i === 0 ? 3.29 : i === 7 ? 2.84 : i === 5 ? 1.58 : 0);
+        if (i === 1 || i === 2) pitch = 0.338;
+        if (i === 0)
+          say("Hero Garage • Approach the steps to choose a vehicle");
+        if (n === "Paintball range") {
+          arm(true);
+          pitch = 0.01;
+          say("Hit all five • Drag to aim, tap or press F to fire");
+        }
+      },
+      i === 0 ? "showroom" : "",
+    );
   });
-  let btn = document.createElement("button");
-  btn.textContent = "Back to game";
-  btn.onclick = () => panel.close();
-  const gym = document.createElement("button");
-  gym.textContent = "Akhara · Sparring practice";
-  gym.onclick = () => {
-    setDriving(false);
-    x = 17;
-    z = 17;
-    yaw = 0;
-    panel.close();
+  add("Akhara · Sparring", () => {
+    travel(17, 17, 0);
     say("F to punch • Space to dodge the counter");
-  };
-  panel.append(gym);
-  destinations.forEach(([a, b, n, r]) => {
-    const place = document.createElement("button");
-    place.textContent = n;
-    place.onclick = () => {
-      setDriving(false);
-      x = a;
-      z = b;
-      yaw = r;
-      pitch = 0.16;
-      panel.close();
-      until = 0;
-      if (n === "Paintball range") {
-        arm(true);
-        pitch = 0.01;
-        say("Hit all five • Drag to aim, tap or press F to fire");
-      }
-    };
-    panel.append(place);
   });
-  panel.append(btn);
+  section("Summer memories");
+  stops.forEach(([a, b, n], i) =>
+    add(
+      (done.has(i) ? "✓ " : "") +
+        n +
+        " · " +
+        Math.round(hypot(a - x, b - z)) +
+        " m",
+      () =>
+        travel(a, b + 1, i === 4 ? 0 : i === 0 || i === 5 ? -pi / 2 : -0.42),
+    ),
+  );
+  add("Back to game", () => panel.close());
   panel.showModal();
+  panel.scrollTop = 0;
 }
 $("menu").onclick = $("map").onclick = menu;
 onkeydown = (e) => {
@@ -1310,6 +1476,7 @@ function map() {
   c.translate(-x, -z);
   c.fillStyle = "#469998";
   c.beginPath();
+  c.fillRect(-95, -182, 16, 364);
   c.arc(50, -65, 15, 0, 7);
   c.fill();
   for (let [a, b, u, v] of roads) {
@@ -1321,9 +1488,22 @@ function map() {
     c.stroke();
   }
   for (let [a, b, w, d] of solid) {
-    if (a === 50 && b === -65) continue;
+    if ((a === 50 && b === -65) || (a === -87 && d > 25)) continue;
     c.fillStyle = "#ad7151";
     c.fillRect(a - w, b - d, w * 2, d * 2);
+  }
+  c.fillStyle = "#ffe58d";
+  for (const g of parked) {
+    const u = g.position.x,
+      v = g.position.z;
+    c.fillStyle = fleet[g.userData.model].bike ? "#3a4C59" : "#db4836";
+    c.fillRect(u - 1.65, v - 1.65, 3.3, 3.3);
+  }
+  for (let d of villageTraffic.drivers) {
+    c.fillStyle = "#243337";
+    c.beginPath();
+    c.arc(d.vehicle.position.x, d.vehicle.position.z, 1.5, 0, pi * 2);
+    c.fill();
   }
   for (let [a, b] of destinations) {
     c.fillStyle = "#f7faf6";
@@ -1632,6 +1812,7 @@ function updateActivities(dt) {
     ) {
       m.visible = false;
       fruit++;
+      snacks.earn();
       say(
         fruit === 8
           ? "Basket full! All eight mangoes collected."
@@ -1668,6 +1849,7 @@ function remove(id) {
   remotes.delete(id);
 }
 function receive(players, owner) {
+  villageTraffic.sync(owner?.drivers);
   if (owner) {
     hour = owner.hour;
     if (!remotes.size && hypot(owner.x - x, owner.z - z) < 1.5) {
@@ -1755,11 +1937,12 @@ function connectGame() {
       yaw: drive ? yaw : avatarYaw,
       model: variant,
       speed: motion.v,
+      drivers: villageTraffic.snapshot(),
       steer: motion.steer,
       braking: motion.brake,
       impactCount,
       impact: latestImpact,
-      height,
+      height: height + (drive ? 0 : floorAt(x, z)),
       hour,
       score,
       armed,
@@ -1775,6 +1958,7 @@ function connectGame() {
     }),
     receive,
     () => {
+      villageTraffic.sync(null);
       for (let id of remotes.keys()) remove(id);
     },
     say,
@@ -1823,6 +2007,20 @@ function frame(now) {
   if (viewStick.x || viewStick.y)
     look(viewStick.x * dt * (armed ? 1.35 : 2.45), -viewStick.y * dt * 0.88);
   walking = false;
+  const streetBlocks = traffic(false);
+  streetBlocks.push(footprint(car));
+  if (!drive) streetBlocks.push([x, z, 0.32, 0.32, "soft"]);
+  villageTraffic.step(dt, streetBlocks);
+  // Skip the detailed traffic meshes beyond the fog. Simulate them everywhere.
+  const range = hd ? 104 : 64;
+  for (let g of parked)
+    g.visible = hypot(x - g.position.x, z - g.position.z) < range;
+  car.visible = true;
+  for (const { vehicle, rider } of villageTraffic.drivers) {
+    vehicle.visible =
+      hypot(x - vehicle.position.x, z - vehicle.position.z) < range;
+    if (rider) rider.visible = vehicle.visible;
+  }
   if (drive) {
     let steer = T.MathUtils.clamp(turn + mx, -1, 1),
       gas = T.MathUtils.clamp(f + my, -1, 1);
@@ -1863,21 +2061,26 @@ function frame(now) {
     yaw += turn * dt * 2.15;
     let forward = f + my,
       amount = hypot(mx, forward),
-      speed = (4 * (keys.shift || run ? 1.7 : 1) * dt) / Math.max(1, amount);
+      speed =
+        (4 * (keys.shift || run ? (snacks.boost(t) ? 2.04 : 1.7) : 1) * dt) /
+        Math.max(1, amount);
     let a = x + (sin(yaw) * forward + cos(yaw) * mx) * speed,
       b = z + (-cos(yaw) * forward + sin(yaw) * mx) * speed;
     if (amount > 0.03) {
       walking = true;
-      if (
-        absBound(a, b) &&
-        !solid.some(
-          ([u, v, w, d]) =>
-            Math.abs(a - u) < w + 0.26 && Math.abs(b - v) < d + 0.26,
-        )
-      ) {
-        x = a;
-        z = b;
-      }
+      // Slide along door frames. A tick may climb one stair, never an entire wall.
+      const rides = [
+        car,
+        ...parked,
+        ...villageTraffic.drivers.map((d) => d.vehicle),
+      ].map(footprint);
+      const canWalk = (u, v) =>
+        absBound(u, v) &&
+        Math.abs(floorAt(u, v) - floorAt(x, z)) < 0.37 &&
+        !solid.some((rect) => contains(rect, u, v, 0.243)) &&
+        !rides.some((rect) => contains(rect, u, v, 0.19));
+      if (canWalk(a, z)) x = a;
+      if (canWalk(x, b)) z = b;
     }
     avatarYaw =
       yaw +
@@ -1889,14 +2092,33 @@ function frame(now) {
   fx.update(dt, drive, motion.v, variant);
   let p = drive ? car : hero;
   updateActivities(dt);
-  p.position.set(x, 0.09 + height, z);
+  const floor = drive ? 0 : floorAt(x, z);
+  p.position.set(x, 0.09 + height + floor, z);
   p.rotation.y = drive ? -yaw : -avatarYaw;
   hero.walk(walking && !bat ? sin(t * 11) * 0.58 : 0);
   hero.punch(punch);
+  hero.limbs[3].rotation.y = 0;
+  snacks.update(t, drive || armed || bat || !!punch);
+  sellers.forEach((seller, i) => {
+    const d = hypot(x - seller.position.x, z - seller.position.z);
+    seller.visible = d < range;
+    seller.rotation.y =
+      d < 5
+        ? Math.PI +
+          Math.atan2(
+            x - seller.position.x,
+            Math.max(0.5, z - seller.position.z),
+          )
+        : pi;
+    seller.limbs[3].rotation.x = 0.79 + 0.24 * sin(t * 2.75 + i * 2);
+    seller.limbs[1].rotation.x = 1.13 + 0.13 * cos(t * 2.45 + i * 2);
+  });
   ridePose(hero, car, drive);
   weapons();
   air(t, day, hd);
+  if (Math.abs(x + 87) < (hd ? 88 : 60)) west.flow(t);
   villagers.forEach((p, i) => {
+    p.visible = hypot(x - p.position.x, z - p.position.z) < range;
     p.position.z = stops[i][1] + sin(t * 0.8 + i) * 1.65;
     p.walk(0.24 * sin(t * 5));
     p.rotation.y = Math.atan2(p.position.x - x, p.position.z - z);
@@ -1907,7 +2129,9 @@ function frame(now) {
   for (let i = 0.6; i < dist; i += 0.2)
     if (
       solid.some(
-        ([a, b, w, d]) =>
+        ([a, b, w, d, kind]) =>
+          kind !== "water" &&
+          kind !== "metal" &&
           Math.abs(x - i * sin(view) - a) < w + 0.12 &&
           Math.abs(z + i * cos(view) - b) < d + 0.12,
       )
@@ -1918,12 +2142,27 @@ function frame(now) {
   camera.position.set(
     x - dist * sin(view),
     (drive ? 2.04 : 1.55) +
+      floor +
       height * 0.65 +
       pitch * dist +
       (drive ? Math.max(0, 4 - dist) * 0.78 : 0),
     z + dist * cos(view),
   );
-  camera.lookAt(x + sin(view) * 2, 1.28 + height * 0.65, z - cos(view) * 2);
+  const inside =
+    !drive &&
+    ((x < -4.6 &&
+      x > -13.1 &&
+      (Math.abs(z - 6) < 4.2 || Math.abs(z - 97) < 4.2)) ||
+      floor > 1.2 ||
+      (Math.abs(x + 64) < 11.6 && z < -39.5 && z > -51));
+  if (inside) camera.position.y = Math.min(camera.position.y, 3.14 + floor);
+  if (walking || turn || armed) arrivalFocus *= Math.exp(-dt * 5.5);
+  if (arrivalFocus < 0.001) arrivalFocus = 0;
+  camera.lookAt(
+    x + sin(view) * 2,
+    arrivalFocus + floor + 1.28 + height * 0.65,
+    z - cos(view) * 2,
+  );
   if (
     drive &&
     motion.shock &&
@@ -1935,12 +2174,16 @@ function frame(now) {
   if (armed) {
     camera.position.set(
       x - dist * sin(yaw) + 0.67 * cos(yaw),
-      Math.max(0.4, 1.69 + height + pitch * dist),
+      floor +
+        Math.max(
+          0.4,
+          Math.min(inside ? 3.14 : 12, 1.69 + height + pitch * dist),
+        ),
       z + dist * cos(yaw) + 0.67 * sin(yaw),
     );
     camera.lookAt(
       x + sin(yaw) * 12,
-      1.69 + height - 12 * pitch,
+      floor + 1.69 + height - 12 * pitch,
       z - cos(yaw) * 12,
     );
   }
@@ -1956,21 +2199,28 @@ function frame(now) {
     done.size === 7
       ? "All seven memories found"
       : "✦  Summer memories   " + done.size + " / 7";
+  const stall = closestStall(x, z);
+  const vehicle = nearestRide([car, ...parked], x, z);
+  const workshop = atGarage(x, z);
   $("act").textContent = bat
     ? "Hit!"
     : drive
       ? fleet[variant].bike
         ? "Dismount"
         : "Exit car"
-      : hypot(car.position.x - x, car.position.z - z) < 3.9
-        ? fleet[variant].bike
-          ? "Ride"
-          : "Drive"
-        : near < 0
-          ? "Travel"
-          : near === 4
-            ? "Bat"
-            : "Talk · " + stops[near][3];
+      : stall >= 0
+        ? stalls[stall].action
+        : workshop
+          ? "Browse"
+          : vehicle
+            ? fleet[vehicle.userData.model].bike
+              ? "Ride"
+              : "Drive"
+            : near < 0
+              ? "Travel"
+              : near === 4
+                ? "Bat"
+                : "Talk · " + stops[near][3];
   $("tip").textContent = bat
     ? "Hit on green   " + (Math.abs(sin(t * 3)) < 0.32 ? "🟢 NOW" : "🔴 Wait")
     : t < until
@@ -1983,8 +2233,23 @@ function frame(now) {
     $("tip").textContent = touchMode()
       ? "Drag to aim · Tap to fire"
       : "Drag to aim · Tap or F to fire · R to reload";
-  if (!armed && hypot(x + 5.8, z + 28) < 3.7 && t > until)
-    $("tip").textContent = "Chai junction · Map opens the new range";
+  if (!drive && !armed && !bat && t >= until) {
+    const ui = $("tip");
+    if (stall >= 0)
+      ui.textContent =
+        stalls[stall].host +
+        " • " +
+        stalls[stall].name +
+        (stall === 0 ? " · Wallet ₹" + snacks.balance() : "");
+    else if (workshop) ui.textContent = "Hero Garage • Browse all 11 models";
+    else if (vehicle)
+      ui.textContent =
+        fleet[vehicle.userData.model].name +
+        " • " +
+        fleet[vehicle.userData.model].type;
+    else if (Math.abs(x) < 9 && z < -20 && z > -35)
+      ui.textContent = "Hero Garage • Walk up either side staircase";
+  }
   if (drive && t > until)
     $("tip").textContent =
       motion.damage >= 50

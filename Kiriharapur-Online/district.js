@@ -1,7 +1,13 @@
 // New landmarks use metres in the same X/Z grid as the original village.
 export const destinations = [
-  [0, -25, "Chai junction", 0],
-  [-57, -28, "Village school", 0],
+  [0, -24, "Hero Garage", 0],
+  [3.95, -25.65, "पप्पू पान भंडार", 0.82],
+  [-3.95, -25.65, "Chai junction", -0.73],
+  [-27, -34.82, "Samosa & jalebi", 0],
+  [1.65, -6.75, "Fruit cart", 1.57],
+  [-64, -32, "DPS स्कूल केडापुर", 0],
+  [-75.5, -32, "River bridge", -Math.PI / 2],
+  [-109, -31, "दरगाह हचत उजाहिदीन", 0],
   [26, -56, "Clock tower", 1.57],
   [0, 64, "Bus stand", -1.57],
   [60, 62, "Paintball range", 0],
@@ -67,23 +73,7 @@ export function district({
       box(cream, x + a * w * 0.49, 8, z + 3.8, 0.5, 1.3, 0.52);
     sign(name, x, 3.5, z + 4.46, Math.min(7.8, w * 0.8));
   }
-  arcade(0, -42, 4, 0xe2a044, "Kiriharapur  •  Bazaar");
-  arcade(-57, -42, 6, 0xd77d4d, "Kiriharapur School");
-  for (let i of [-1, 1]) {
-    box(blue, -57 + i * 10, 0.6, -30, 0.2, 1.2, 16);
-    box(cream, -57 + i * 6, 0.55, -22, 8, 1.1, 0.3);
-  }
-  cyl(iron, -57, 3.2, -33, 0.08, 6.4, 0.08);
-  for (let j = 0; j < 3; j++)
-    box(
-      [0xef9034, cream, 0x269849][j],
-      -56,
-      6.12 - j * 0.38,
-      -33,
-      2,
-      0.38,
-      0.05,
-    );
+  arcade(-27, -44, 4, 0xe2a044, "Kiriharapur  •  Bazaar");
   // Chai stall and a fruit cart.
   box(wood, -5.8, 0.61, -28, 3.4, 1.18, 1.57);
   for (let i of [-1, 1])
@@ -93,7 +83,7 @@ export function district({
     box(c, -7.7 + i * 0.22, 2.9, -28, 0.22, 0.099, 2.85, 0.16);
     ball(c, -7.7 + i * 0.22, 2.63, -26.65, 0.23, 0.37, 0.1);
   }
-  sign("Chai • ₹10", -5.8, 2.97, -26.56, 3.16);
+  sign("चाय  •  मसाला चाय", -5.8, 2.97, -26.56, 3.16);
   for (let i = 0; i < 8; i++)
     cyl(cream, -6.2 + i * 0.24, 1.33, -27.6, 0.17, 0.23, 0.17);
   ball(iron, -6.96, 1.45, -27.7, 0.73, 0.6, 0.65);

@@ -201,6 +201,22 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       yaw,
       voice: s.voice === true,
       walk: !!s.walk,
+      drivers:
+        Array.isArray(s.drivers) &&
+        s.drivers.length === 4 &&
+        s.drivers.every(
+          (p) =>
+            Array.isArray(p) &&
+            p.length === 2 &&
+            Number.isFinite(p[0]) &&
+            p[0] >= 0 &&
+            p[0] < 1 &&
+            Number.isFinite(p[1]) &&
+            p[1] >= 0 &&
+            p[1] <= 8,
+        )
+          ? s.drivers
+          : null,
       drive: !!s.drive,
       style:
         typeof s.style === "string" && /^[0-9]{5}$/.test(s.style)

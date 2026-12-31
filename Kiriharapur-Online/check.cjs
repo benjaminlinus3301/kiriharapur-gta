@@ -130,7 +130,7 @@ for(let [kind,block] of [['stone',[0,-8,6,.5,'stone']],['wood',[0,-8,.19,.19,'wo
 }
 assert.equal(contact(50,-51,0,1,obstacles).kind,'water')
 assert.equal(contact(143,0,0,0,obstacles).kind,'edge')
-car.position.set(0,.08,-27);car.rotation.y=0;motion.reset();setDriving(true);keys.w=1
+car.position.set(0,.08,-57);car.rotation.y=Math.PI;motion.reset();setDriving(true);keys.w=1
 const initial=impactCount
 for(let i=0;i<60&&impactCount===initial;i++)advance(1)
 assert(impactCount>initial);assert.equal(latestImpact.kind,'stone');assert(motion.damage>0)
@@ -150,6 +150,91 @@ for(let model=0;model<fleet.length;model++){
 }
 remove("test")
 console.log('Passed driving, jumping, target hits, timed round, reload, night and remote avatars.')
+function visit(n){
+  menu();
+  panel.children.find(o=>o.textContent===n).onclick();
+  advance(1)
+}
+function walk(a,steps){
+  yaw=a;keys.w=1;advance(steps);keys={}
+}
+assert.equal(parked.length,6)
+for(let g of [...parked]){
+  let [a,b,w,d,kind,r]=footprint(g)
+  const k=g.userData.model
+  const collision=contact(a,b,r,k,obstacles)
+  assert(!collision,fleet[k].name+" parked inside "+JSON.stringify(collision))
+  travel(a-Math.cos(r)*(w+.67),b-Math.sin(r)*(w+.67),r)
+  advance(1);act();advance(1)
+  assert(drive&&variant===k&&car===g,"Roadside pickup "+k)
+  act();assert(!drive)
+}
+console.log('Passed roadside parking and pickup for 3 cars and 3 bikes')
+for(let d of villageTraffic.drivers){
+  if(d.rider)assert(d.rider.riding);
+  else assert(d.vehicle.getObjectByName('driver'))
+}
+// Sample both lanes along all four turns, past every counter and parked vehicle.
+for(const {route,vehicle} of villageTraffic.drivers){
+  for(let i=0;i<500;i++){
+    const a=route.sample(i/500),b=route.sample(i/500+.001);
+    assert.equal(contact(a.x,a.y,Math.atan2(b.x-a.x,a.y-b.y),vehicle.userData.model,obstacles,parked.map(footprint)),null,"Traffic lane blocked near "+a.toArray());
+  }
+}
+const starts=villageTraffic.snapshot()
+for(let j=0;j<140;j++)villageTraffic.step(.05,parked.map(footprint))
+villageTraffic.snapshot().forEach(([f,v],i)=>assert(Math.abs(starts[i][0]-f)>.035,"Driver stopped "+i))
+const roadUser=villageTraffic.drivers[0]
+villageTraffic.sync([[.04,5],[.53,4],[.27,4],[.73,5]])
+villageTraffic.step(0,[])
+villageTraffic.sync(null)
+const pos=roadUser.vehicle.position.clone()
+for(let i=0;i<40;i++)villageTraffic.step(.05,[[pos.x+7,pos.z,.32,.32,'soft']])
+assert(roadUser.vehicle.position.x<pos.x+5&&roadUser.v<.3)
+console.log('Passed NPC wheel and rider setup, movement, sync and pedestrian stop')
+visit('Hero Garage')
+for(const w of [390,1440]){
+  innerWidth=w;innerHeight=w===390?844:900;onresize();advance(1)
+  for(let y of [.1,17.61]){
+    const v=new V(0,y,-38.8).project(camera)
+    assert(Math.abs(v.y)<1,'Offscreen showroom '+JSON.stringify(v))
+  }
+}
+for(let side of [-1,1]){
+  travel(8.39*side,-35.4,0)
+  walk(0,12);walk(-side*pi/2,32)
+  assert(floorAt(x,z)>1.55,"Stair "+side+" "+x+" "+z)
+  walk(0,27);
+  assert(z< -42&&hero.position.y>1.6,"Showroom entry "+z)
+  act();assert(garage.open);previewCar(side===1?6:9);choose();advance(1)
+  assert(drive&&z>=-32&&car.position.y<.2&&!garage.open,"Delivery")
+  act()
+}
+console.log("Passed showroom framing, both stairways, indoor browsing and street delivery")
+for(const [n,i] of [["पप्पू पान भंडार",0],["Chai junction",1],["Samosa & jalebi",2],["Fruit cart",4],["Jalebi",3]]){
+  if(i===3)travel(-25,-34.8,0);else visit(n)
+  advance(38);health=1;
+  assert.equal(closestStall(x,z),i,n);act();advance(2)
+  assert.equal(health,3,n)
+  assert(snacks.boost(t)&&line.includes(stalls[i].name),n+" "+line)
+}
+assert.equal(snacks.balance(),45)
+console.log("Passed Pappu, chai, fruit, jalebi and samosa interactions")
+for(const b of [6,97]){
+  travel(-3,b,-pi/2)
+  walk(-pi/2,29);assert(x< -8,"Room entrance "+b+" "+x)
+  walk(pi/2,29);assert(x> -4)
+}
+visit("DPS स्कूल केडापुर");walk(0,65)
+assert(z< -44,"School gate "+x+" "+z)
+visit('दरगाह हचत उजाहिदीन');walk(0,67)
+assert(z< -43,"Dargah entrance "+x+" "+z)
+assert.equal(contact(-87,-20,0,0,obstacles).kind,"water")
+for(let k=0;k<fleet.length;k++)for(let a=-99;a<=-76;a+=.5)
+  assert.equal(contact(a,-32,-pi/2,k,obstacles),null,"Bridge blocked at "+a)
+visit("River bridge");walk(-pi/2,120);assert(x< -98)
+travel(-77,-18,-pi/2);walk(-pi/2,20);assert(x> -79)
+console.log("Passed home, library, DPS, dargah, river bank and bridge access for all models")
 `;
 const out = esbuild.buildSync({
   stdin: { contents: code, resolveDir: process.cwd() },
