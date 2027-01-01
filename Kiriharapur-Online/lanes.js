@@ -38,7 +38,7 @@ export const additions = [
     105,
     9,
     "film",
-    "Open the shared YouTube screen",
+    "Town radio and YouTube stage",
   ],
   [
     "Mural Lane",
@@ -677,7 +677,8 @@ function partyStage(scene, fixed, box, cyl, surface) {
         );
     }
   }
-  const mat = surface(105, 4.66, 7.13, 13.67, 7.68, (g) => {
+  let title = "Party Square";
+  function stageArt(g) {
     g.fillStyle = "#131435";
     g.fillRect(0, 0, 1024, 512);
     for (let j = 0; j < 120; j++) {
@@ -700,10 +701,17 @@ function partyStage(scene, fixed, box, cyl, surface) {
     g.font = "bold 34px sans-serif";
     g.fillText("K I R I H A R A P U R", 512, 200);
     g.font = "italic 900 108px sans-serif";
-    g.fillText("Party Square", 512, 313);
+    g.fillText(title, 512, 313, 928);
     g.font = "bold 26px sans-serif";
-    g.fillText("▶    OPEN THE BIG SCREEN", 512, 375);
-  });
+    g.fillText(
+      title === "Party Square"
+        ? "TOWN RADIO    /    VIDEO"
+        : "♫     ON AIR    •    TOWN RADIO",
+      512,
+      375,
+    );
+  }
+  const mat = surface(105, 4.66, 7.13, 13.67, 7.68, stageArt);
   mat.emissiveMap = mat.map;
   mat.emissive.setHex(0xffffff);
   const tiles = new T.InstancedMesh(
@@ -725,7 +733,13 @@ function partyStage(scene, fixed, box, cyl, surface) {
     "(prefers-reduced-motion: reduce)",
   ).matches;
   let last = -1;
-  return (t, x, z) => {
+  return (t, x, z, track) => {
+    const label = track || "Party Square";
+    if (title !== label) {
+      title = label;
+      stageArt(mat.map.image.getContext("2d"));
+      mat.map.needsUpdate = true;
+    }
     if (still) t = 0;
     if (hypot(x - 105, z - 12) > 55 || Math.floor(t * 4) === last) return;
     last = Math.floor(t * 4);

@@ -2,7 +2,7 @@ import { Peer } from "peerjs";
 // The public PeerJS broker exchanges connection details. Gameplay travels over WebRTC.
 export const CAPACITY = 8;
 const PUBLIC_ROOMS = 4;
-const MAIN = "kiriharapur-benjaminlinus3301-v4-main";
+const MAIN = "kiriharapur-benjaminlinus3301-v5-main";
 export function online(snapshot, receive, reset, notify, options = {}) {
   const broker = options.broker || {
     config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
@@ -31,9 +31,24 @@ export function online(snapshot, receive, reset, notify, options = {}) {
   // while the sender and location always come from its current player state.
   const channel = options.channel;
   const throttle = new Map();
-  let selected = null;
+  let selected = null,
+    station = null,
+    lastRadio = 0;
+  // Relay elapsed time, not wall-clock timestamps. A joining device can have
+  // a different clock, and corrections also cover background tab suspension.
+  function announce(c) {
+    if (station && c.open)
+      c.send({
+        kind: "radio",
+        body: station.body,
+        name: station.name,
+        elapsed: Math.max(0, (performance.now() - station.start) / 1000),
+      });
+  }
   function accept(kind, body) {
     if (typeof body !== "string" || body.length > 360) return "";
+    if (kind === "radio")
+      return ["summer", "dance", "off"].includes(body) ? body : "";
     if (kind === "video") return /^[\w-]{11}$/.test(body) ? body : "";
     return kind === "chat"
       ? body
@@ -46,15 +61,17 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     if (!state || !body) return false;
     const tag = id + ":" + kind,
       time = Date.now();
-    if (time - (throttle.get(tag) || 0) < (kind === "video" ? 3500 : 390))
+    if (time - (throttle.get(tag) || 0) < (kind === "chat" ? 390 : 1100))
       return false;
     if (
-      kind === "video" &&
+      kind !== "chat" &&
       (Math.abs(state.x - 105) > 11.5 || state.z < 6.5 || state.z > 25.5)
     )
       return false;
     throttle.set(tag, time);
     const packet = { kind, body, author: id, name: state.name.slice(0, 16) };
+    if (kind === "radio")
+      station = body === "off" ? null : { ...packet, start: performance.now() };
     if (kind === "video") selected = packet;
     for (let c of links.values())
       if (c.open && players.has(c.peer)) c.send(packet);
@@ -69,7 +86,13 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       name: d.name.slice(0, 16),
       mine: d.author === peer.id,
     };
-    if (d.kind === "video") channel?.suggest(value);
+    if (d.kind === "radio")
+      channel?.tune?.(
+        body,
+        Number.isFinite(d.elapsed) ? Math.max(0, d.elapsed) : 0,
+        value.name,
+      );
+    else if (d.kind === "video") channel?.suggest(value);
     else channel?.message(value);
   }
   channel?.bind((kind, text) => {
@@ -79,10 +102,10 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     const c = links.get(host);
     if (!c?.open) return false;
     let key = "self:" + kind;
-    if (Date.now() - (throttle.get(key) || 0) < (kind === "video" ? 3500 : 405))
+    if (Date.now() - (throttle.get(key) || 0) < (kind === "chat" ? 405 : 1130))
       return false;
     throttle.set(key, Date.now());
-    if (kind === "video") c.send(snapshot());
+    if (kind !== "chat") c.send(snapshot());
     c.send({ kind, body });
     return true;
   });
@@ -118,6 +141,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     players.clear();
     reset();
     selected = null;
+    station = null;
     throttle.clear();
     channel?.room(false);
     $("main").disabled = false;
@@ -214,7 +238,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     });
     c.on("data", (d) => {
       if (p !== peer || links.get(c.peer) !== c) return;
-      if (d?.kind === "chat" || d?.kind === "video") {
+      if (d?.kind === "chat" || d?.kind === "video" || d?.kind === "radio") {
         if (leader)
           relay(c.peer, players.get(c.peer), d.kind, accept(d.kind, d.body));
         else if (c.peer === host) deliver(d);
@@ -223,6 +247,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       last = Date.now();
       if (leader) {
         if (valid(d)) {
+          if (!players.has(c.peer)) announce(c);
           if (!players.has(c.peer) && selected && c.open) c.send(selected);
           players.set(c.peer, clean(d));
         }
@@ -274,6 +299,17 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       score,
       yaw,
       voice: s.voice === true,
+      gesture:
+        !s.drive &&
+        Array.isArray(s.gesture) &&
+        Number.isInteger(s.gesture[0]) &&
+        s.gesture[0] >= 0 &&
+        s.gesture[0] < 5 &&
+        Number.isFinite(s.gesture[1]) &&
+        s.gesture[1] >= 0 &&
+        s.gesture[1] < 8
+          ? [s.gesture[0], s.gesture[1]]
+          : null,
       walk: !!s.walk,
       sit:
         !s.drive && Number.isFinite(s.sit)
@@ -427,7 +463,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       ? number === 1
         ? MAIN
         : MAIN + "-" + number
-      : "kiriharapur-v3-" + code;
+      : "kiriharapur-v5-" + code;
     $("friends").textContent = main ? "Server " + number + " …" : "Custom …";
     $("main").disabled = main;
     $("connected").hidden = false;
@@ -508,6 +544,15 @@ export function online(snapshot, receive, reset, notify, options = {}) {
           stopCall(c.peer);
           c.close();
         }
+    if (leader && station && performance.now() - lastRadio > 3000) {
+      lastRadio = performance.now();
+      for (const c of links.values()) if (players.has(c.peer)) announce(c);
+      channel?.tune?.(
+        station.body,
+        (lastRadio - station.start) / 1000,
+        station.name,
+      );
+    }
     let me = { ...snapshot(), voice: !!mic };
     let data = leader ? [[peer.id, me], ...players] : me;
     for (let c of links.values())

@@ -48,6 +48,8 @@ export async function landscape() {
   orient();
 }
 const paths = {
+  emote:
+    "M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12M8 9V10M16 9V10M7 14Q12 20 17 14",
   menu: "M2 5L8 3L16 6L22 4V19L16 21L8 18L2 20ZM8 3V18M16 6V21",
   garageBtn:
     "M2 19V7L12 2L22 7V19M5 19V14L7 10H17L19 14V19H5ZM6 14H18M8 16H9M15 16H16",

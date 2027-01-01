@@ -15,7 +15,14 @@ const element = () => ({
   setAttribute() {},
   style: { setProperty() {} },
   children: [],
-  play: async () => {},
+  pause() {
+    this.paused = true;
+  },
+  play: async function () {
+    this.paused = false;
+  },
+  currentTime: 0,
+  duration: 64,
   firstElementChild: { style: {} },
   setPointerCapture() {},
   getBoundingClientRect() {
@@ -296,13 +303,28 @@ $("videoForm").onsubmit(submit)
 assert(!$("bigScreen").children.length)
 $("videoUrl").value="https://youtu.be/TEST_ONLY01?test=1"
 $("videoForm").onsubmit(submit)
+assert(!socialUI.busy);advance(2)
+assert(!$("bigScreen").hidden);assert($("bigScreen").style.transform.startsWith("matrix3d("))
+const oldTransform=$("bigScreen").style.transform;yaw+=.08;advance(2);assert.notEqual(oldTransform,$("bigScreen").style.transform)
 assert.equal($("bigScreen").children[0].src,"https://www.youtube-nocookie.com/embed/TEST_ONLY01?playsinline=1&rel=0")
-$("closeCinema").onclick();$("cinema").onclose()
+socialUI.leaveScreen();$("cinema").onclose()
 assert(!socialUI.busy)
 socialUI.channel.suggest({name:'A',body:'TEST_ONLY02'})
 assert(!$('suggestion').hidden);act();$('watch').onclick()
 assert($("bigScreen").children[0].src.includes('/TEST_ONLY02?'))
-$("closeCinema").onclick();$("cinema").onclose()
+socialUI.leaveScreen();$("cinema").onclose()
+act();$("danceSong").onclick();advance(1)
+assert.equal(socialUI.track,"Dhol Night")
+visit("Home");advance(2);assert.equal(socialUI.track,"Dhol Night")
+socialUI.channel.tune("dance",23.2,"Ravi");assert(Math.abs(bg.currentTime-23.2)<.05)
+$("music").onclick();assert(bg.paused);socialUI.channel.tune("summer",2,"Ravi");assert(bg.paused);$("music").onclick();assert(!bg.paused)
+for(let n=0;n<5;n++){
+ onkeydown({key:"q"});assert(moves.open);$("moves").children[n].onclick();advance(10)
+ assert(gesture&&hero.handRig.visible&&hero.bubble.visible);assert.equal(gesture[0],n)
+}
+keys.w=1;advance(2);keys={};assert(!gesture&&!hero.handRig.visible&&!hero.bubble.visible)
+assert(stops.every(s=>/[अ-ह]/u.test(s[4])))
+console.log("Stage follows camera, shared track and drift correction, mute, five gestures and NPC replies passed")
 onkeydown({key:"t",preventDefault(){}});assert($("conversation").open)
 onkeydown({key:"w"});onkeydown({key:"g"});assert(!keys.w&&!armed)
 let msg;socialUI.channel.bind((k,s)=>{msg=[k,s];return true})

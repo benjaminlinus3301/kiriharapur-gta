@@ -269,73 +269,151 @@ dialog .send,
   font-weight: 780;
   margin: 0;
 }
-#cinema {
-  width: min(900px, 94vw);
-  background: linear-gradient(135deg, #201933, #1b2c37);
-  max-height: 96dvh;
-}
 #bigScreen {
-  width: 100%;
-  height: min(55dvh, 47vw, 485px);
-  min-height: 203px;
-  background: radial-gradient(
-    ellipse at 50% 100%,
-    #904273,
-    #2c284e 64%,
-    #171328
-  );
-  display: grid;
-  place-items: center;
-  text-align: center;
-  border-radius: 12px;
-  overflow: hidden;
-  color: #ffcf76;
-  font: bold italic 28px Georgia;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 640px;
+  height: 360px;
+  transform-origin: 0 0;
+  z-index: 1;
+  pointer-events: auto;
+  background: #10132b;
 }
 #bigScreen iframe {
-  border: 0;
   width: 100%;
   height: 100%;
-  min-height: 200px;
+  border: 0;
+  display: block;
 }
-#suggestion {
+#cinema,
+#gestures {
+  --accent: #ffce73;
+  background: linear-gradient(145deg, #132a32, #141e29);
+  width: min(535px, 94vw);
+}
+#cinema[open] {
+  padding: 18px;
+}
+.radioDesk {
+  background: #255149;
+  border: 1px solid #79b69866;
+  border-radius: 17px;
+  padding: 15px;
+}
+#onAir {
+  letter-spacing: 2px;
   font-size: 13px;
-  overflow-wrap: anywhere;
+  color: #ffe6ae;
+  font-weight: 800;
 }
-@media (max-height: 540px) and (min-width: 500px) {
+.radioDesk div,
+#moves {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin: 10px 0;
+}
+.radioDesk button,
+#gestures button,
+#cinema button {
+  margin: 0;
+  width: auto;
+}
+.radioDesk button:first-child,
+#moves button:first-child {
+  background: #ffcb65;
+  color: #1b3034;
+}
+.radioDesk p,
+#suggestion {
+  font-size: 14px;
+  margin: 0;
+  color: #d9e7e5;
+}
+.stageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 6px;
+}
+#videoForm input {
+  min-width: 80px;
+}
+#moves {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 18px 0;
+}
+#moves button {
+  white-space: normal;
+  min-height: 48px;
+}
+#moves button:nth-child(3) {
+  grid-column: span 2;
+}
+#moves button:nth-child(n + 4) {
+  background: #215b52;
+}
+#gestures #endMove {
+  display: block;
+  width: 100%;
+  color: #ffdaa3;
+}
+body.touch #breakTools {
+  gap: 4px;
+}
+@media (max-height: 490px) {
   #cinema[open] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) min(32vw, 295px);
-    grid-template-rows: auto auto auto 1fr;
-    gap: 8px;
-    width: 97vw;
-    max-height: 96dvh;
-    padding: 11px;
+    grid-template-columns: 1fr 1fr;
+    width: 94vw;
+    gap: 9px 14px;
+    padding: 12px;
+    align-items: start;
   }
-  #bigScreen {
-    grid-row: 1 / 5;
-    height: min(86dvh, 36vw);
-    align-self: center;
+  #cinema .socialHead {
+    grid-column: span 2;
   }
-  #cinema .socialHead h2 {
-    font-size: 20px;
+  .radioDesk {
+    grid-row: 2/6;
+    grid-column: 1;
+    padding: 10px;
   }
-  #cinema form {
-    flex-direction: column;
-    align-items: stretch;
+  .radioDesk > div {
+    grid-template-columns: 1fr 1fr;
   }
-  #cinema input {
-    min-height: 40px;
+  .radioDesk button:last-child {
+    grid-column: span 2;
   }
-  #cinema .send,
-  #watch {
-    padding: 9px;
+  #cinema button,
+  #moves button {
+    padding: 6px;
+    font-size: 13px;
+    min-height: 36px;
   }
-  #cinema #videoHint {
-    font-size: 11px;
+  #cinema .socialHead button {
+    font-size: 21px;
   }
-  #conversation {
-    height: 94dvh;
-    gap: 6px;
+  .radioDesk p,
+  #suggestion {
+    font-size: 12px;
+  }
+  #gestures {
+    padding: 12px;
+  }
+  #moves {
+    margin: 8px 0;
+  }
+  body.touch #breakTools button.glyph {
+    min-width: 46px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 550px) {
+  #videoForm {
+    flex-wrap: wrap;
+  }
+  .radioDesk button {
+    padding: 6px;
   }
 }

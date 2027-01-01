@@ -1943,6 +1943,7 @@
       >
         Sit
       </button>
+      <button id="emote" data-key="Q" title="Emotes (Q)">Emotes</button>
       <button id="food" data-key="B" title="Open food bag (B)">Food</button>
     </div>
     <dialog id="picnic" aria-labelledby="snackTitle">
@@ -2072,11 +2073,20 @@
     </dialog>
     <dialog id="cinema" aria-labelledby="cinemaTitle">
       <div class="socialHead"><h2 id="cinemaTitle">Party Square</h2><button id="closeCinema" aria-label="Close the big screen">×</button></div>
-      <div id="bigScreen"><div>▶<br>Village cinema</div></div>
+      <section class="radioDesk"><span id="onAir">TOWN RADIO</span>
+      <div><button id="danceSong">Dhol Night</button><button id="summerSong">Summer Lane</button><button id="radioOff">Stop</button></div>
+      <p>Everyone in this room hears the same track across the village. Use ♫ to mute just your device.</p></section>
+      <div class="stageHeader">YouTube on the stage <button id="stopVideo" hidden>Leave video</button></div>
       <div id="suggestion" hidden><span id="suggestText"></span><button id="watch">Watch</button></div>
-      <form id="videoForm"><input id="videoUrl" aria-label="YouTube URL" type="url" required placeholder="Paste a YouTube link…" maxlength="1600" autocomplete="off"><button class="send">Play &amp; share</button></form>
+      <form id="videoForm"><input id="videoUrl" aria-label="YouTube URL" type="url" required placeholder="Paste a YouTube link…" maxlength="1600" autocomplete="off"><button class="send">Show on stage</button></form>
       <div id="videoHint" role="status">Choose an embeddable video you’re allowed to share. Each viewer taps Play.</div>
     </dialog>
+    <div id="bigScreen" hidden></div>
+    <dialog id="gestures" aria-labelledby="movesTitle">
+     <div class="socialHead"><h2 id="movesTitle">Emotes</h2><button id="closeMoves" aria-label="Close emotes">×</button></div>
+     <div id="moves"></div><button id="endMove">Stop gesture</button>
+    </dialog>
+    <audio id="danceAudio" loop preload="auto" src="data:audio/mpeg;base64,DANCE_TRACK"></audio>
     <audio loop id="bg" src="data:audio/mpeg;base64,AUDIO"></audio>
     <script>
       GAME_JS;

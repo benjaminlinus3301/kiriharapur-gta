@@ -1,3 +1,4 @@
+import { pose, steps, resetGesture, actions } from "./gestures.js";
 import { social } from "./social.js";
 import {
   orient,
@@ -477,54 +478,48 @@ for (let [a, b, c, d] of roads) {
   box(0xe6c592, (a + c) / 2, 0.05, (b + d) / 2, 6.3, 0.035, l + 6, 0, r);
 }
 const stops = [
-  [
-    0,
-    6,
-    "Home",
-    "Dadi",
-    "Leave the washing up till sunset, Warsu. There’s aam panna in the kitchen.",
-  ],
+  [0, 6, "Home", "दादी", "का हो बबुआ, आ गइलऽ? रसोई में आम पना रखल बा।"],
   [
     -30,
     -21,
     "Samrat Bhavan",
-    "Meera",
-    "Race you to the temple pond! Take the lane heading northeast.",
+    "मीरा",
+    "अरे, नमस्ते! चलो तालाब तक दौड़ लगाएँ। देखऽ, के पहिले पहुँचे ला!",
   ],
   [
     0,
     -9,
     "Deepu Maurya Kirana",
-    "Deepu",
-    "Here, an orange ice pop. Eat it before it melts!",
+    "दीपू",
+    "का हाल बा? लो, संतरे वाली बर्फ़। जल्दी खा लो, पिघल जाएगी!",
   ],
   [
     66,
     -86,
     "Palm Mandir",
-    "Rani",
-    "We used to count the ripples here until the evening bell.",
+    "रानी",
+    "राम राम! याद बा? घंटी बजे तक हम यहीं लहरें गिनते थे।",
   ],
   [
     57,
     13,
     "Banyan Field",
-    "Golu",
-    "We used to swing from those roots till Dadi called us home.",
+    "गोलू",
+    "का हो दोस्त, झूला झूलबऽ? दादी की आवाज़ तक हम यहीं खेलते थे।",
   ],
   [
     0,
     97,
     "Larsiya Library",
-    "Ravi",
-    "I saved your favourite comic. The old neem leaf is still inside.",
+    "रवि",
+    "नमस्ते! तोहार कॉमिक सँभाल के रखले बानी। नीम का पत्ता अभी भी है।",
   ],
   [
     -60,
     32,
     "Mango grove",
-    "Sonu",
-    "Green mango and black salt. Remember our summer holidays?",
+    "सोनू",
+    "अरे भइया, कइसन बाड़ऽ? कच्चा आम और काला नमक खाओगे?",
   ],
 ];
 house(-9, 6, pi / 2, "Warsu’s Home", 0);
@@ -1288,7 +1283,9 @@ updateTouch();
 const bg = $("bg");
 bg.volume = 0.42;
 function play() {
-  bg.play().catch(() => {});
+  bg.play().catch(() => {
+    $("music").textContent = "♫ Tap";
+  });
 }
 function begin() {
   if (!started) {
@@ -1300,7 +1297,7 @@ bg.onplay = () => ($("music").textContent = "♫ On");
 bg.onpause = () => ($("music").textContent = "♫ Off");
 $("music").onclick = () => {
   started = true;
-  bg.paused ? play() : bg.pause();
+  socialUI.toggle();
 };
 $("clock").onclick = () => (hour = night ? 10 : 22);
 $("run").onclick = () => {
@@ -1409,6 +1406,8 @@ $("act").onclick = act;
 const panel = $("places");
 let arrivalFocus = 0;
 function travel(a, b, r, focus = 0) {
+  socialUI.leaveScreen();
+  gesture = null;
   setDriving(false);
   arrivalFocus = focus;
   height = velocity = 0;
@@ -1483,7 +1482,7 @@ function menu() {
 }
 $("menu").onclick = $("map").onclick = menu;
 onkeydown = (e) => {
-  if (profile.active || socialUI.busy || e.isComposing) return;
+  if (profile.active || socialUI.busy || moves.open || e.isComposing) return;
   if (bag.panel.open) {
     if (e.key.toLowerCase() === "b" && !e.repeat) bag.panel.close();
     return;
@@ -1517,6 +1516,7 @@ onkeydown = (e) => {
       socialUI.openChat();
       return;
     }
+    if (k === "q") $("emote").onclick();
     if (k === "h" && drive) $("horn").onclick();
     if (k === "c") rest();
     if (k === "b") openBag();
@@ -1868,7 +1868,7 @@ function strike() {
   ) {
     hits++;
     if (hits >= 5) {
-      say("Akhara champion! Five clean hits.");
+      say("शाबाश पहलवान! पाँचों दाँव सही लगलें!");
       round = t + 5;
       health = 3;
       hits = 0;
@@ -1892,17 +1892,17 @@ function updateActivities(dt) {
   if (!drive && hypot(x - 17, z - 15.55) < 4.8 && round < t) {
     counter += dt;
     hint =
-      "Akhara • " +
+      "का हो पहलवान!  " +
       hits +
-      "/5 hits • " +
+      "/5 दाँव • " +
       health +
-      " hearts • " +
-      (counter > 1.38 ? "Jump now!" : "Face trainer and punch");
+      " जान • " +
+      (counter > 1.38 ? "अब कूदो!" : "सामने आके दाँव लगावऽ!");
     coach.punch(counter > 1.75 ? 1 : 0.34);
     if (counter > 2) {
       counter = 0;
       if (height < 0.45 && hypot(x - 17, z - 15.55) < 2.6 && !--health) {
-        say("Trainer wins • Try again");
+        say("का हो पहलवान, एक बार और आज़माओ!");
         hits = 0;
         health = 3;
         round = t + 4;
@@ -1931,6 +1931,7 @@ function updateActivities(dt) {
   if (hypot(x + 60, z - 22) < 19)
     hint = "Collect golden mangoes • " + fruit + " / 8";
   for (let { body, vehicle, tag, meal, state: s } of remotes.values()) {
+    resetGesture(body);
     body.visible = !s.drive || !!fleet[s.model]?.bike;
     vehicle.visible = !!s.drive;
     if (s.drive) roll(vehicle, s.speed || 0, s.steer || 0, dt, s.braking);
@@ -1947,8 +1948,10 @@ function updateActivities(dt) {
     ridePose(body, vehicle, s.drive);
     sitPose(body, s.drive ? 0 : s.sit || 0);
     meal.present(s.drive ? null : s.meal);
+    if (!s.drive && !s.walk && !s.armed && !s.meal && !s.sit)
+      pose(body, s.gesture);
     tag.position.copy(p.position);
-    tag.position.y += s.drive ? 3.07 : 2.5;
+    tag.position.y += s.drive ? 3.07 : s.gesture ? 3.21 : 2.5;
   }
 }
 const remotes = new Map();
@@ -1957,6 +1960,7 @@ function remove(id) {
   scene.remove(r.body, r.vehicle, r.tag);
   for (let o of r.vehicle.children) if (o.name === "tail") o.material.dispose();
   r.tag.material.map.dispose();
+  r.body.bubble?.material.map.dispose();
   r.tag.material.dispose();
   r.body.traverse((o) => o.material?.dispose());
   remotes.delete(id);
@@ -2041,7 +2045,32 @@ function receive(players, owner) {
     r.state = s;
   }
 }
+let gesture = null;
+const moves = actions({
+  clear: clearControls,
+  notify: say,
+  start(id) {
+    if (id < 0) {
+      gesture = null;
+      return;
+    }
+    if (drive || height || snacks.phase(t)) {
+      say("Stand on foot with empty hands to emote");
+      return;
+    }
+    stand(true);
+    if (armed) arm(false);
+    gesture = [id, 0];
+    avatarYaw = yaw + pi;
+  },
+});
 const socialUI = social({
+  faceScreen() {
+    yaw = avatarYaw = Math.atan2(105 - x, z - 7.13);
+    pitch = 0.03;
+    arrivalFocus = 1.8;
+  },
+
   clear: clearControls,
   bg,
   play,
@@ -2060,6 +2089,7 @@ function connectGame() {
       drivers: villageTraffic.snapshot(),
       sit: sitAmount,
       meal: snacks.phase(t),
+      gesture,
       steer: motion.steer,
       braking: motion.brake,
       impactCount,
@@ -2101,14 +2131,22 @@ function frame(now) {
   last = now;
   requestAnimationFrame(frame);
   if (profile.active) {
+    socialUI.leaveScreen();
     profile.draw(dt);
     return;
   }
   if (garage.open) {
+    socialUI.leaveScreen();
     renderGarage(dt);
     return;
   }
-  if (panel.open || bag.panel.open || $("lobby").open || socialUI.busy) {
+  if (
+    panel.open ||
+    bag.panel.open ||
+    $("lobby").open ||
+    moves.open ||
+    socialUI.busy
+  ) {
     clearControls();
     fx.update(0, false, 0, variant);
     return;
@@ -2218,7 +2256,7 @@ function frame(now) {
       if (canWalk(a, z)) x = a;
       if (canWalk(x, b)) z = b;
     }
-    if (!seated)
+    if (!seated && (!gesture || walking))
       avatarYaw =
         yaw +
         (!armed && moveStick.id !== null && amount > 0.05
@@ -2227,6 +2265,7 @@ function frame(now) {
   }
   carLights();
   fx.update(dt, drive, motion.v, variant);
+  resetGesture(hero);
   let p = drive ? car : hero;
   updateActivities(dt);
   const floor = drive ? 0 : floorAt(x, z);
@@ -2251,10 +2290,25 @@ function frame(now) {
     seller.limbs[3].rotation.x = 0.79 + 0.24 * sin(t * 2.75 + i * 2);
     seller.limbs[1].rotation.x = 1.13 + 0.13 * cos(t * 2.45 + i * 2);
   });
+  if (gesture) {
+    gesture[1] += dt;
+    if (
+      walking ||
+      punch ||
+      height ||
+      seated ||
+      drive ||
+      armed ||
+      snacks.phase(t) ||
+      gesture[1] >= steps[gesture[0]][2]
+    )
+      gesture = null;
+    else pose(hero, gesture);
+  }
   ridePose(hero, car, drive);
   weapons();
   air(t, day, hd);
-  partyLights(t, x, z);
+  partyLights(t, x, z, socialUI.track);
   west.lamp.userData.dargah.visible =
     Math.abs(x + 20.5) < 19 && Math.abs(z - 2) < 17;
   west.lamp.visible = Math.abs(x + 109) < 25 && Math.abs(z + 46) < 25;
@@ -2333,6 +2387,15 @@ function frame(now) {
       z - cos(yaw) * 12,
     );
   }
+  // Keep the viewing angle clear of the avatar, including on short phone screens.
+  if (socialUI.watching && !drive && !armed) {
+    camera.position.y += 1.74;
+    camera.lookAt(
+      x + sin(view) * 2,
+      3.86 + height - pitch * 6,
+      z - cos(view) * 2,
+    );
+  }
   sky.position.copy(camera.position);
   sun.position.set(x - 39, 31 + day * 10, z - 22);
   sun.target.position.set(x, 0, z);
@@ -2364,7 +2427,7 @@ function frame(now) {
               : "Drive"
             : near < 0
               ? "Travel"
-              : "Talk · " + stops[near][3];
+              : "बात · " + stops[near][3];
   $("tip").textContent =
     t < until
       ? line
@@ -2380,7 +2443,7 @@ function frame(now) {
     const ui = $("tip");
     if (seated) ui.textContent = "Seated · Look around or open Food";
     else if (atStage(x, z) && !vehicle)
-      ui.textContent = "Party Square · Open the YouTube screen";
+      ui.textContent = "Party Square · Choose a song or video";
     else if (stall >= 0)
       ui.textContent =
         stalls[stall].host +
@@ -2406,5 +2469,6 @@ function frame(now) {
   lap();
   map();
   renderer.render(scene, camera);
+  socialUI.project(camera, atStage(x, z) && !drive && !armed);
 }
 requestAnimationFrame(frame);

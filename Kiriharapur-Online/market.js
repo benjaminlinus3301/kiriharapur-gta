@@ -7,8 +7,8 @@ export const stalls = [
   {
     x: 5.95,
     z: -27.8,
-    host: "Pappu",
-    name: "Meetha paan",
+    host: "पप्पू",
+    name: "मीठा पान",
     action: "Paan ₹5",
     price: 5,
     color: 0xf5b932,
@@ -16,32 +16,32 @@ export const stalls = [
   {
     x: -5.8,
     z: -28,
-    host: "Kaka",
-    name: "Masala chai",
+    host: "काका",
+    name: "मसाला चाय",
     action: "Drink chai",
     color: 0xc6502d,
   },
   {
     x: -27,
     z: -36.45,
-    host: "Mohan",
-    name: "Samosa",
-    action: "Samosa",
+    host: "मोहन",
+    name: "समोसा",
+    action: "समोसा",
     color: 0x45a8a9,
   },
   {
     x: -25.08,
     z: -36.45,
-    host: "Mohan",
-    name: "Jalebi",
-    action: "Jalebi",
+    host: "मोहन",
+    name: "जलेबी",
+    action: "जलेबी",
     color: 0x45a8a9,
   },
   {
     x: 3.82,
     z: -6.75,
-    host: "Deepu",
-    name: "Fresh mango",
+    host: "दीपू",
+    name: "ताज़ा आम",
     action: "Mango",
     color: 0xe99f27,
   },
@@ -227,18 +227,26 @@ export function refreshments(hero) {
     if (t - start < 1.8) return false;
     const s = stalls[i];
     if (!packed && !pay(i)) {
-      say("Pappu • Bring a mango from the grove for ₹5");
+      say("पप्पू • बगइचा से एक आम ले आवऽ, पाँच रुपये मिलेंगे।");
       return false;
     }
     selected = i;
     start = t;
     boost = t + 30;
+    const greetings = [
+      "का हो भइया, लीजिए ताज़ा ",
+      "राम राम! गरम बा, सँभाल के पीना। ",
+      "आइए, अभी कड़ाही से निकला है। ",
+      "प्रणाम! मुँह मीठा करीं। ",
+      "का हाल बा? बाग से लाए हैं। ",
+    ];
     say(
-      (packed ? "Picnic" : s.host) +
+      (packed ? "नाश्ता" : s.host) +
         " • " +
+        (packed ? "" : greetings[i]) +
         s.name +
-        (s.price && !packed ? " · ₹" + cash + " left" : "") +
-        " · Full hearts + 30s sprint boost",
+        (s.price && !packed ? " · ₹" + cash + " बचे" : "") +
+        " · पूरी ताकत, ३० सेकंड तेज़ दौड़",
     );
     return true;
   }
