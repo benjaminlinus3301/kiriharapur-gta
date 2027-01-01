@@ -63,16 +63,101 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
     log.scrollTop = log.scrollHeight;
     if (!chat.open && !mine) $("chatBtn").classList.add("unread");
   }
-  function suggest(video) {
-    selection = video;
-    const next = video && current !== video.body;
-    $("suggestion").hidden = !next;
-    $("suggestText").textContent = next
-      ? video.name + " picked " + video.body
-      : "";
-    if (next && !cinema.open && !video.mine)
-      notify(video.name + " shared a video at Party Square");
+  // The host publishes a revision and its elapsed time. Keep the last selection
+  // even outside the square, without creating a network player off-screen.
+  let skip = false,
+    frame = null,
+    playerReady = false,
+    lastSeek = 0,
+    sourceStart = 0,
+    playing = false,
+    lastTime = null,
+    lastInfo = 0,
+    ended = false;
+  const source = "https://www.youtube-nocookie.com";
+  const offsetNow = () => Math.max(0, (performance.now() - sourceStart) / 1000);
+  function post(data) {
+    frame?.contentWindow?.postMessage(
+      JSON.stringify({ ...data, id: "village-stage" }),
+      source,
+    );
   }
+  function command(func, ...args) {
+    post({ event: "command", func, args });
+  }
+  function catchUp(force = false) {
+    if (!playerReady || !playing || lastTime === null || ended) return;
+    const now = performance.now(),
+      want = offsetNow();
+    if (!force && now - lastSeek < 4500) return;
+    if (Math.abs(want - lastTime - (now - lastInfo) / 1000) > 2.1) {
+      command("seekTo", want, true);
+      lastSeek = now;
+    }
+  }
+  globalThis.addEventListener?.("message", (e) => {
+    if (!frame || e.source !== frame.contentWindow || e.origin !== source)
+      return;
+    let d = e.data;
+    if (typeof d === "string") {
+      try {
+        d = JSON.parse(d);
+      } catch {
+        return;
+      }
+    }
+    if (!d) return;
+    if (d.event === "onReady") {
+      playerReady = true;
+      command("addEventListener", "onStateChange");
+      command("addEventListener", "onError");
+      command("addEventListener", "onAutoplayBlocked");
+    }
+    if (d.event === "onError")
+      notify("This video can’t play here. Choose a different one.");
+    if (d.event === "onAutoplayBlocked")
+      notify("Tap Play on the stage to join");
+    const state = d.event === "onStateChange" ? d.info : d.info?.playerState;
+    if (Number.isFinite(d.info?.currentTime)) {
+      lastTime = d.info.currentTime;
+      lastInfo = performance.now();
+    }
+    if (typeof state === "number") {
+      if (state === 0) {
+        ended = true;
+        skip = true;
+        leaveScreen();
+        return;
+      }
+      const justStarted = !playing && state === 1;
+      playing = state === 1;
+      if (justStarted) catchUp(true);
+    }
+  });
+  function suggest(video) {
+    if (video?.body === "off") video = null;
+    if (video && !/^[\w-]{11}$/.test(video.body)) return;
+    const same =
+      video &&
+      selection &&
+      video.body === selection.body &&
+      video.revision === selection.revision;
+    if (video) sourceStart = performance.now() - 1000 * (video.elapsed || 0);
+    if (same) {
+      catchUp();
+      return;
+    }
+    if (current) leaveScreen(true);
+    selection = video;
+    skip = false;
+    ended = false;
+    $("endVideo").hidden = !video;
+    $("suggestion").hidden = !video;
+    $("suggestText").textContent = video ? video.name + " · Stage video" : "";
+    if (video && !video.mine)
+      notify(video.name + " started a video at Party Square");
+  }
+
   function room(active) {
     connected = active;
     $("chatHint").textContent = active
@@ -142,6 +227,7 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
     align();
   }
   function toggle() {
+    if (current) skip = true;
     muted = !bg.paused;
     if (muted) bg.pause();
     else {
@@ -151,6 +237,7 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
     }
   }
   function select(id) {
+    if (selection) skip = true;
     leaveScreen(false);
     if (connected && !send("radio", id)) {
       hint.textContent = "Please wait a moment before switching songs.";
@@ -168,41 +255,64 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
   $("radioOff").onclick = () => select("off");
   function showScreen() {
     open(cinema);
-    suggest(selection);
     hint.textContent =
-      "Share an embeddable video you’re allowed to play. Tap Play on the stage. Videos only play at Party Square.";
+      "Videos join automatically when the screen is in view. Tap the player for sound or if autoplay is blocked.";
   }
   function leaveScreen(resume = true) {
     if (!current) return;
     current = null;
+    frame = null;
     board.hidden = true;
     board.replaceChildren();
     $("stopVideo").hidden = true;
+    playerReady = false;
+    lastTime = null;
+    playing = false;
+    lastSeek = 0;
     if (resume && !muted) {
       align();
       play();
     }
   }
   $("stopVideo").onclick = () => {
+    skip = true;
     leaveScreen();
     cinema.close();
   };
-  function watch(id) {
-    if (!current) bg.pause();
-    current = id;
-    const frame = document.createElement("iframe");
-    frame.src =
-      "https://www.youtube-nocookie.com/embed/" + id + "?playsinline=1&rel=0";
-    frame.title = "Party Square stage";
-    frame.allow = "encrypted-media; picture-in-picture";
-    frame.referrerPolicy = "strict-origin-when-cross-origin";
-    board.replaceChildren(frame);
-    board.hidden = true;
-    $("stopVideo").hidden = false;
-    faceScreen();
+  $("endVideo").onclick = () => {
+    if (connected && !send("video", "off")) {
+      hint.textContent = "Wait a moment before stopping.";
+      return;
+    }
+    suggest(null);
     cinema.close();
-    notify("Tap Play on the stage · Screen to leave");
+  };
+  function watch() {
+    if (!selection || current || skip) return;
+    bg.pause();
+    current = selection.body;
+    frame = document.createElement("iframe");
+    const origin = globalThis.location?.origin;
+    frame.allow = "autoplay; encrypted-media; picture-in-picture";
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.title = "Party Square stage";
+    frame.id = "village-stage";
+    frame.onload = () => post({ event: "listening" });
+    frame.src =
+      source +
+      "/embed/" +
+      current +
+      "?playsinline=1&rel=0&enablejsapi=1&autoplay=1&mute=1&start=" +
+      Math.floor(offsetNow()) +
+      (origin?.startsWith("http")
+        ? "&origin=" + encodeURIComponent(origin)
+        : "");
+    board.hidden = false;
+    board.replaceChildren(frame);
+    $("stopVideo").hidden = false;
+    notify("Party Square · Tap the video for sound");
   }
+
   // Convert the four screen corners into a projective CSS transform. The
   // player is an independent live DOM element, never a captured video texture.
   const world = new T.Matrix4().set(
@@ -225,7 +335,7 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
   );
   const transform = new T.Matrix4();
   function project(camera, allowed) {
-    if (!current) return;
+    if (!selection || skip) return;
     if (!allowed || camera.position.z <= 7.2) {
       leaveScreen();
       return;
@@ -262,6 +372,7 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
       leaveScreen();
       return;
     }
+    if (!current) watch();
     e[2] = e[6] = e[14] = 0;
     board.style.transform = "matrix3d(" + e.join(",") + ")";
     board.hidden = false;
@@ -273,13 +384,30 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
       hint.textContent = "Use a valid HTTPS YouTube video link.";
       return;
     }
-    watch(id);
-    if (connected && !send?.("video", id))
-      notify("Video is local · wait a moment to share again");
+    if (connected && !send?.("video", id)) {
+      hint.textContent = "Wait a moment, then share again.";
+      return;
+    }
+    if (!connected)
+      suggest({
+        name: "You",
+        body: id,
+        mine: true,
+        revision: performance.now(),
+      });
+    skip = false;
+    faceScreen();
+    cinema.close();
     $("videoUrl").value = "";
   };
   $("watch").onclick = () => {
-    if (selection) watch(selection.body);
+    if (selection) {
+      if (ended) sourceStart = performance.now();
+      ended = false;
+      skip = false;
+      faceScreen();
+      cinema.close();
+    }
   };
   $("closeCinema").onclick = () => cinema.close();
   cinema.onclose = () => {

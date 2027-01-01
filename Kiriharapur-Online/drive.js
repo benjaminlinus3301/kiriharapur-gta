@@ -35,7 +35,7 @@ export function contact(x, z, yaw, k, obstacles, traffic = []) {
   let sx = sin(yaw),
     cx = cos(yaw);
   let result = null;
-  function test(X, Z, w, d, kind, angle = 0) {
+  function test(X, Z, w, d, kind, angle = 0, target) {
     const dx = x - X,
       dz = z - Z;
     if (abs(dx) > w + d + b + a || abs(dz) > w + d + b + a) return;
@@ -64,7 +64,8 @@ export function contact(x, z, yaw, k, obstacles, traffic = []) {
         nz = v * (sign(delta) || 1);
       }
     }
-    if (!result || best > result.depth) result = { nx, nz, depth: best, kind };
+    if (!result || best > result.depth)
+      result = { nx, nz, depth: best, kind, target };
   }
   if (abs(x) > 142 || abs(z) > 143)
     return {
@@ -159,6 +160,7 @@ export class Motion {
           z - along * cos(yaw) + side * sin(yaw),
           c.kind,
           amount,
+          c.target,
         );
       }
       this.v = -speed * (c.kind === "soft" ? 0.1 : 0.27);

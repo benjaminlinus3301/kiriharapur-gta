@@ -1,6 +1,6 @@
 # Kiriharapur Online
 
-Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The built index.html includes the game, Three.js, PeerJS and the original summer music. Play starts the music and connects to a room. Tap HD to switch to Lite and lower the graphics cost.
+Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The title screen uses logo.webp. The built index.html includes the game, Three.js, PeerJS and the original summer music. Play starts the music and connects to a room. Tap HD to switch to Lite and lower the graphics cost.
 
 ## Home and character
 
@@ -29,7 +29,7 @@ Press M, tap Map or tap the minimap. The full map shows the river, fields, stree
 
 - Tap the speech bubble by the microphone or press T. Send with Enter. Close the panel to move again. All players in this room can read the chat. Up to 60 recent messages stay in this browser while connected. The game clears them when you leave. Voice is separate and optional.
 - Open Map, choose **Party Square**, then Travel. Step onto the dance floor and select Screen or press E. Choose Dhol Night or Summer Lane to broadcast an original track to the entire room. Anyone at the stage can change or stop the track. The room host sends the elapsed time to late joiners and periodically corrects drift. Tap ♫ for local mute or to resume if a browser blocks audio.
-- For a video you have permission to show, paste its HTTPS YouTube link and choose Show on stage. The setup closes and the video player follows the 3D screen. Tap Play directly on it. Other players at the square can select Screen and Watch to open the shared selection. Leaving the square or looking away stops the local player. Video playback is individual and uses YouTube’s official embed. It requires network access, a hosted page and an embeddable video. No audio is extracted. Only Town Radio plays throughout the village.
+- At Party Square, paste the HTTPS link for an embeddable YouTube video you have permission to show and choose Show on stage. Players in the same room automatically join muted when the stage is in view. Tap the player's sound control to listen. Some browsers require tapping Play. The host shares elapsed time for late arrivals and drift correction. Local ads, loading delays and embedding restrictions can affect playback. Hide for me and Rejoin control your view. Stop for all clears the room's video. Looking away or leaving removes the embed. Only Town Radio plays throughout the village.
 - Press **Q** or tap **Emotes** to wave, say Namaste, ask “का हाल बा?” or dance. Text appears above your avatar. Players see the same animation in multiplayer. Move to cancel. Talk to villagers and vendors to read their Hindi and Bhojpuri replies.
 - Phones and tablets switch to landscape. On Play the game requests fullscreen and the browser’s orientation lock. Browsers that decline use a rotated layout and remapped gestures. Hold the phone sideways. The device’s own keyboard may follow the system orientation.
 
@@ -55,7 +55,7 @@ H sounds a horn or a bicycle bell. Time trial starts a nine-gate village loop wi
 
 On touchscreens the left stick moves Warsu relative to the camera. When driving, push up for throttle, down for reverse and sideways to steer. The right stick looks around, or aims when using the paint gun. Both sticks support independent touches. Dragging the scene also rotates the camera. While driving, hold Brake or Space to stop. W/S accelerate or reverse, A/D steer.
 
-Impacts cause recoil, sound and particles. Hard impacts reduce vehicle condition and top speed. The garage restores vehicle condition. Collisions with characters cause emergency stops without injury. Vehicle sounds can be muted separately in Garage. The right stick does not directly steer the vehicle. Other players see the model, wheel motion, brake lights and collision bursts; local physics is not server-authoritative.
+Impacts cause recoil, sound and particles. Hard impacts reduce vehicle condition and top speed. The garage restores vehicle condition. A player vehicle hitting a pedestrian triggers an emergency stop, recoil and a brief stumble. The struck player loses one or two of three hearts and has a short recovery window. Eating restores health. Losing all hearts returns you home. NPC encounters still trigger a stop. Vehicle sounds can be muted separately in Garage. The right stick does not directly steer the vehicle. Other players see the model, wheel motion, brake lights and collision bursts; local physics is not server-authoritative.
 
 ## Online play
 
@@ -64,6 +64,16 @@ Play tries S1 first. If all eight slots are taken or an existing host cannot be 
 Select the room button at the top (S1–S4, Custom or Offline) to set a nickname and shirt colour, view scores, leave, or create a custom room. Copy the invite link or share the 12-character code privately. The host must remain in a custom room. To return, select Find a public server.
 
 Direct WebRTC peers may learn each other's IP addresses. Only share codes with trusted people. Room codes are bearer invitations, not accounts. Voice starts off. Choose Voice off and approve microphone access to talk to other voice participants. Mic live stops capture. Distance is a local playback effect only. This build uses STUN. Networks blocking direct connections may require a TURN relay configured under broker in online.js. Use temporary credentials provided by a server, never commit permanent secrets.
+
+## Sharing a ride
+
+A driver can take three passengers in a car or one on a bicycle. Stop and have friends walk close and use E or Join ride. The host assigns seats in order and checks that boarding is local. Drag to look around, use Exit to get off or travel from the map. A driver leaving, switching vehicles or losing connection ends the ride. Cars use simplified cabin models for occupants. Passenger name tags follow their driver.
+
+## Admin control room
+
+Go to admin.html on your HTTPS game site or open Admin control room in the lobby. Select the owner key file. Keep that private JSON file offline and outside version control. The page loads the key locally into memory. Only the verification key belongs in owner.js. Lock the dashboard when done.
+
+The panel checks all four public rooms, including full rooms. Find a custom room by entering its invitation code. A reachable host reports current display names, the session label and activity. Select a destination and Move, or Remove to end that session. Confirm the action. Removing a player does not ban them. Transferred players reconnect with their mic off. Unavailable or full targets trigger an attempt to return. Moving a public host causes a brief host election. Closing a custom host ends its room. These are live peer-hosted sessions with no account database, offline history or dedicated enforcement server. Unreachable hosts and clients running older or modified builds may not participate.
 
 ## Controls and activities
 
@@ -74,7 +84,7 @@ Direct WebRTC peers may learn each other's IP addresses. Only share codes with t
 
 ## Editing
 
-Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run build. Copy the resulting index.html to the repository root for GitHub Pages. Both HTML files should match. GitHub Pages uses main and the root directory. Keep the included license files.
+Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run build. Copy both index.html and admin.html to the repository root for GitHub Pages. Keep each copy in sync with its built original. GitHub Pages uses main and the root directory. Keep the included license files.
 
 - profile.js handles the wardrobe, saved preferences and character preview. lane.webp is the original home background.
 - game.js handles the scene, character, controls, activities, map and scoring. Negative Z is north. Coordinates use approximate metres.
@@ -83,5 +93,5 @@ Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run bui
 - atlas.js draws the village map from the game grid. Pin order follows mapEntries in game.js. leisure.js handles sitting, articulated eating and the food bag.
 - market.js defines kiosks, shopkeepers, food models and effects. street.js defines parked vehicles, driving routes and synchronized NPC traffic.
 - atmosphere.js contains procedural road and tree textures, sky, lighting details and birds.
-- online.js manages main hosting, failover, custom invitations, avatar snapshots and opt-in voice. Change CAPACITY consistently across clients. Choose a new MAIN identifier for a separate public world.
+- online.js manages main hosting, failover, custom invitations, avatar snapshots and opt-in voice. Change CAPACITY consistently across clients. The host grants seats in seats.js. moderation.js uses Web Crypto to verify signed admin requests. Change the room namespace consistently for a separate public world.
 - lanes.js defines the new streets, banyan, eastern houses, party stage and map pins. display.js and controls.css handle landscape layout, touch coordinates and icons. social.js manages chat, radio timing and the stage projection. gestures.js contains five gestures and text bubbles. dance.mp3 is the original Dhol Night instrumental. shell.html supplies the HUD and dialogs. build.cjs bundles the page. check.cjs exercises geometry and game logic with a stub display.

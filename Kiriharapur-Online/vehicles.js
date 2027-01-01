@@ -690,6 +690,40 @@ function carModel(k, driven = false) {
     const driver = cab.merge();
     driver.name = "driver";
     group.add(driver);
+    // Four-place cabin. Use the same low-poly seating scale as the driver.
+    for (let n = 1; n < 4; n++) {
+      const seat = paintGroup(),
+        x = n === 3 ? 0.35 : -0.35;
+      const row = n === 1 ? z : Math.min(z + 0.77, B - 0.15);
+      seat.add(soft, 0x122932, x, y - 0.33, row + 0.16, 0.47, 0.66, 0.13);
+      seat.add(
+        soft,
+        [0, 0x27a7ec, 0x46bd68, 0xffba28][n],
+        x,
+        y - 0.385,
+        row,
+        0.42,
+        0.43,
+        0.31,
+      );
+      seat.add(head, skin, x, y, row, 0.325, 0.37, 0.342);
+      seat.add(head, 0x211914, x, y + 0.12, row + 0.02, 0.345, 0.21, 0.36);
+      for (const side of [-1, 1])
+        seat.add(
+          head,
+          ink,
+          x + side * 0.075,
+          y + 0.018,
+          row - 0.15,
+          0.04,
+          0.046,
+          0.029,
+        );
+      const person = seat.merge();
+      person.name = "seat" + n;
+      person.visible = false;
+      group.add(person);
+    }
   }
   const wheel = tyre(r, sport, trail);
   for (let s of [-1, 1])
@@ -932,6 +966,7 @@ export function mount(container, k, driven = false) {
     if (part.name === "tail") part.material = part.material.clone();
     container.add(part);
   }
+  container.userData.cabin = driven && !fleet[k].bike;
   container.userData.model = k;
   container.userData.pedal = 0;
 }

@@ -1822,7 +1822,7 @@
             </svg>
             Warsu’s Summer
           </div>
-          <h1>Kiriharapur</h1>
+          <h1><img id="villageLogo" src="data:image/webp;base64,VILLAGE_LOGO" alt="Kiriharapur Online"></h1>
           <div class="villageLine">
             <span lang="hi">किरिहरापुर</span> <i></i> Online
           </div>
@@ -2059,11 +2059,14 @@
       </section>
       <p>
         8 players per room. The game finds a public server with a free place.
+        Room admins can view display names, move players or end a session.
+        At Party Square, shared YouTube videos can load automatically when you face the stage.
         Share custom codes only with friends. Direct connections can reveal your
         IP. Voice starts off. When enabled, everyone using voice receives it.
         Distance changes playback volume. Keep the host tab open.
       </p>
       <button id="back">Back to village</button>
+      <a class="adminLink" href="admin.html" rel="noopener" target="_blank">Admin control room ↗</a>
     </dialog>
     <dialog id="conversation" aria-labelledby="msgTitle">
       <div class="socialHead"><h2 id="msgTitle">Room chat</h2><button id="closeChat" aria-label="Close chat">×</button></div>
@@ -2076,12 +2079,14 @@
       <section class="radioDesk"><span id="onAir">TOWN RADIO</span>
       <div><button id="danceSong">Dhol Night</button><button id="summerSong">Summer Lane</button><button id="radioOff">Stop</button></div>
       <p>Everyone in this room hears the same track across the village. Use ♫ to mute just your device.</p></section>
-      <div class="stageHeader">YouTube on the stage <button id="stopVideo" hidden>Leave video</button></div>
-      <div id="suggestion" hidden><span id="suggestText"></span><button id="watch">Watch</button></div>
+      <div class="stageHeader">YouTube on the stage <button id="stopVideo" hidden>Hide for me</button><button id="endVideo" hidden>Stop for all</button></div>
+      <div id="suggestion" hidden><span id="suggestText"></span><button id="watch">Rejoin</button></div>
       <form id="videoForm"><input id="videoUrl" aria-label="YouTube URL" type="url" required placeholder="Paste a YouTube link…" maxlength="1600" autocomplete="off"><button class="send">Show on stage</button></form>
-      <div id="videoHint" role="status">Choose an embeddable video you’re allowed to share. Each viewer taps Play.</div>
+      <div id="videoHint" role="status">Choose an embeddable video you’re allowed to share. Viewers join automatically when the stage is in sight.</div>
     </dialog>
     <div id="bigScreen" hidden></div>
+    <div id="rideBadge" hidden role="status"></div>
+    <div id="wound" hidden role="status"></div>
     <dialog id="gestures" aria-labelledby="movesTitle">
      <div class="socialHead"><h2 id="movesTitle">Emotes</h2><button id="closeMoves" aria-label="Close emotes">×</button></div>
      <div id="moves"></div><button id="endMove">Stop gesture</button>

@@ -417,3 +417,68 @@ body.touch #breakTools {
     padding: 6px;
   }
 }
+
+#villageLogo {
+  width: min(49vw, 57vh, 600px);
+  display: block;
+  filter: drop-shadow(0 6px 8px #0a1a2099);
+}
+#brand .over,
+#brand .villageLine {
+  display: none;
+}
+#brand h1 {
+  margin: 0;
+}
+@media (orientation: portrait) {
+  #villageLogo {
+    width: min(82vw, 40vh);
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #villageLogo {
+    width: min(39vw, 55vh);
+  }
+}
+#rideBadge,
+#wound {
+  z-index: 4;
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 19%;
+  transform: translateX(-50%);
+  border-radius: 16px;
+  color: #fff1c7;
+  background: #102d30e8;
+  border: 1px solid #ffdc854a;
+  padding: 8px 15px;
+  max-width: 62vw;
+  font: 700 clamp(11px, 1.65vw, 15px)/1.2 system-ui;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#wound {
+  background: #692839ed;
+  color: #ffdebd;
+}
+body.riding #moveStick,
+body.riding #breakTools {
+  display: none !important;
+}
+#cinema .stageHeader {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#cinema #endVideo {
+  color: #ffc7a1;
+}
+
+#lobby .adminLink {
+  color: #b6dbd4;
+  display: block;
+  font-size: 13px;
+  text-align: center;
+  padding: 10px;
+}

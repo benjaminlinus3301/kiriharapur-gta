@@ -1,8 +1,16 @@
+import {
+  MAIN,
+  PUBLIC_ROOMS,
+  custom,
+  allowed,
+  session,
+  monitor,
+  verify,
+} from "./moderation.js";
+import { seatPlan } from "./seats.js";
 import { Peer } from "peerjs";
 // The public PeerJS broker exchanges connection details. Gameplay travels over WebRTC.
 export const CAPACITY = 8;
-const PUBLIC_ROOMS = 4;
-const MAIN = "kiriharapur-benjaminlinus3301-v5-main";
 export function online(snapshot, receive, reset, notify, options = {}) {
   const broker = options.broker || {
     config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
@@ -19,6 +27,70 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     links = new Map(),
     players = new Map(),
     calls = new Map();
+  let sessionId,
+    destination = null;
+  function currentRoom() {
+    return main ? roomNumber : code;
+  }
+  function dashboardRows() {
+    return [[peer?.id, { ...snapshot(), session: sessionId }], ...players]
+      .map(([id, s]) => ({
+        session: s.session,
+        name: s.name,
+        host: id === host,
+        activity:
+          s.riding || s.request ? "Passenger" : s.drive ? "Driving" : "On foot",
+      }))
+      .filter((r) => r.session);
+  }
+  function follow(req) {
+    if (req.target !== sessionId || req.room !== currentRoom()) return;
+    if (req.command === "remove") {
+      leave("Removed by admin");
+      notify("Removed by admin · now playing solo");
+    } else if (
+      req.command === "move" &&
+      allowed(req.to) &&
+      req.to !== currentRoom()
+    ) {
+      const from = currentRoom();
+      startRoom(req.to, from);
+    }
+  }
+  function startRoom(room, from) {
+    const mode = custom(room) ? "join" : "main";
+    if (mode === "join") $("room").value = room;
+    start(mode, mode === "main" ? room : 1);
+    destination = from ?? null;
+    notify(
+      from
+        ? "Admin transfer · " +
+            (mode === "main" ? "Server " + room : "Custom room")
+        : "Could not transfer · returning to previous room",
+    );
+  }
+  function manage(packet) {
+    if (!leader || !ready) return;
+    if (packet.request.target === sessionId) {
+      setTimeout(() => follow(packet.request), 160);
+      return;
+    }
+    for (let [id, state] of players) {
+      if (state.session !== packet.request.target) continue;
+      const link = links.get(id);
+      if (!link?.open) return;
+      link.send({ kind: "moderate", packet });
+      setTimeout(() => {
+        if (links.get(id) === link) {
+          links.delete(id);
+          players.delete(id);
+          stopCall(id);
+          link.close();
+        }
+      }, 1250);
+      return;
+    }
+  }
   let peer,
     host,
     code,
@@ -31,12 +103,20 @@ export function online(snapshot, receive, reset, notify, options = {}) {
   // while the sender and location always come from its current player state.
   const channel = options.channel;
   const throttle = new Map();
+  const seating = seatPlan();
+  let mySeat = null,
+    revision = 0;
   let selected = null,
     station = null,
     lastRadio = 0;
   // Relay elapsed time, not wall-clock timestamps. A joining device can have
   // a different clock, and corrections also cover background tab suspension.
   function announce(c) {
+    if (selected && c.open)
+      c.send({
+        ...selected,
+        elapsed: (performance.now() - selected.start) / 1000,
+      });
     if (station && c.open)
       c.send({
         kind: "radio",
@@ -49,7 +129,8 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     if (typeof body !== "string" || body.length > 360) return "";
     if (kind === "radio")
       return ["summer", "dance", "off"].includes(body) ? body : "";
-    if (kind === "video") return /^[\w-]{11}$/.test(body) ? body : "";
+    if (kind === "video")
+      return body === "off" || /^[\w-]{11}$/.test(body) ? body : "";
     return kind === "chat"
       ? body
           .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ")
@@ -72,7 +153,11 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     const packet = { kind, body, author: id, name: state.name.slice(0, 16) };
     if (kind === "radio")
       station = body === "off" ? null : { ...packet, start: performance.now() };
-    if (kind === "video") selected = packet;
+    if (kind === "video") {
+      packet.revision = ++revision;
+      selected =
+        body === "off" ? null : { ...packet, start: performance.now() };
+    }
     for (let c of links.values())
       if (c.open && players.has(c.peer)) c.send(packet);
     deliver(packet);
@@ -92,7 +177,12 @@ export function online(snapshot, receive, reset, notify, options = {}) {
         Number.isFinite(d.elapsed) ? Math.max(0, d.elapsed) : 0,
         value.name,
       );
-    else if (d.kind === "video") channel?.suggest(value);
+    else if (d.kind === "video")
+      channel?.suggest({
+        ...value,
+        revision: d.revision,
+        elapsed: Number.isFinite(d.elapsed) ? Math.max(0, d.elapsed) : 0,
+      });
     else channel?.message(value);
   }
   channel?.bind((kind, text) => {
@@ -105,7 +195,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     if (Date.now() - (throttle.get(key) || 0) < (kind === "chat" ? 405 : 1130))
       return false;
     throttle.set(key, Date.now());
-    if (kind !== "chat") c.send(snapshot());
+    if (kind !== "chat") c.send({ ...snapshot(), session: sessionId });
     c.send({ kind, body });
     return true;
   });
@@ -133,12 +223,16 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     clearTimeout(retry);
     let old = peer;
     peer = null;
+    destination = null;
+    sessionId = null;
     ready = false;
     clearTimeout(timer);
     mute();
     old?.destroy();
     links.clear();
     players.clear();
+    seating.clear();
+    mySeat = null;
     reset();
     selected = null;
     station = null;
@@ -206,6 +300,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     }
   };
   function show() {
+    destination = null;
     ready = true;
     channel?.room(true);
     clearTimeout(timer);
@@ -234,10 +329,23 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     let last = Date.now();
     c.lastSeen = () => last;
     c.on("open", () => {
-      if (p === peer && !leader) c.send(snapshot());
+      if (p === peer && !leader) c.send({ ...snapshot(), session: sessionId });
     });
     c.on("data", (d) => {
       if (p !== peer || links.get(c.peer) !== c) return;
+      if (d?.kind === "moderate") {
+        if (
+          !leader &&
+          c.peer === host &&
+          d.packet?.request?.target === sessionId
+        ) {
+          verify(d.packet).then((ok) => {
+            if (ok && p === peer && links.get(c.peer) === c)
+              follow(d.packet.request);
+          });
+        }
+        return;
+      }
       if (d?.kind === "chat" || d?.kind === "video" || d?.kind === "radio") {
         if (leader)
           relay(c.peer, players.get(c.peer), d.kind, accept(d.kind, d.body));
@@ -248,10 +356,14 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       if (leader) {
         if (valid(d)) {
           if (!players.has(c.peer)) announce(c);
-          if (!players.has(c.peer) && selected && c.open) c.send(selected);
+
           players.set(c.peer, clean(d));
         }
       } else if (d === "full") {
+        if (destination !== null) {
+          startRoom(destination);
+          return;
+        }
         if (main) nextPublic("full");
         else
           suggest(
@@ -268,7 +380,8 @@ export function online(snapshot, receive, reset, notify, options = {}) {
         lastPacket = Date.now();
         players.clear();
         for (let [id, state] of d)
-          if (id !== peer.id && valid(state)) players.set(id, clean(state));
+          if (id === peer.id) mySeat = clean(state, true);
+          else players.set(id, clean(state, true));
         if (!ready) {
           show();
           if (!main) dlg.close();
@@ -287,7 +400,10 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     c.on("close", drop);
     c.on("error", drop);
   }
-  function clean(s) {
+  function clean(s, trusted = false) {
+    const label = (v) =>
+      typeof v === "string" && v.length > 0 && v.length <= 96 ? v : null;
+    const serial = (v) => (Number.isSafeInteger(v) && v > 0 ? v : 0);
     const { name, x, z, height, hour, color, score, yaw } = s;
     return {
       name,
@@ -299,6 +415,18 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       score,
       yaw,
       voice: s.voice === true,
+      session:
+        typeof s.session === "string" && /^[0-9a-f]{32}$/.test(s.session)
+          ? s.session
+          : null,
+      request: label(s.request),
+      ticket: serial(s.ticket),
+      trip: serial(s.trip),
+      riding: trusted ? label(s.riding) : null,
+      seat: trusted && [1, 2, 3].includes(s.seat) ? s.seat : 0,
+      occupancy:
+        trusted && [1, 2, 3, 4].includes(s.occupancy) ? s.occupancy : 0,
+      hurt: Math.max(0, Math.min(1, Number.isFinite(s.hurt) ? s.hurt : 0)),
       gesture:
         !s.drive &&
         Array.isArray(s.gesture) &&
@@ -362,6 +490,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
         Math.abs(s.impact.x) < 148 &&
         Math.abs(s.impact.z) < 148
           ? {
+              target: label(s.impact.target),
               x: s.impact.x,
               z: s.impact.z,
               n: Math.min(1, Math.max(0, s.impact.n)),
@@ -424,6 +553,10 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     retry = setTimeout(() => start("main", roomNumber), ms);
   }
   function disconnected(reason) {
+    if (destination !== null) {
+      startRoom(destination);
+      return;
+    }
     if (main && !leader && !ready) {
       nextPublic("unavailable");
       return;
@@ -448,6 +581,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       return;
     }
     leave();
+    sessionId = session();
     main = mode === "main";
     roomNumber = number;
     code = main
@@ -463,7 +597,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       ? number === 1
         ? MAIN
         : MAIN + "-" + number
-      : "kiriharapur-v5-" + code;
+      : "kiriharapur-v6-" + code;
     $("friends").textContent = main ? "Server " + number + " …" : "Custom …";
     $("main").disabled = main;
     $("connected").hidden = false;
@@ -492,6 +626,15 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       else attach(p.connect(host, { reliable: true }), p);
     });
     p.on("connection", (c) => {
+      if (
+        p === peer &&
+        leader &&
+        ready &&
+        c.metadata?.role === "village-admin"
+      ) {
+        monitor(c, currentRoom(), dashboardRows, manage);
+        return;
+      }
       if (p !== peer || !leader || links.has(c.peer)) {
         c.close();
         return;
@@ -544,20 +687,32 @@ export function online(snapshot, receive, reset, notify, options = {}) {
           stopCall(c.peer);
           c.close();
         }
-    if (leader && station && performance.now() - lastRadio > 3000) {
+    if (
+      leader &&
+      (selected || station) &&
+      performance.now() - lastRadio > 3000
+    ) {
       lastRadio = performance.now();
       for (const c of links.values()) if (players.has(c.peer)) announce(c);
-      channel?.tune?.(
-        station.body,
-        (lastRadio - station.start) / 1000,
-        station.name,
-      );
+      if (station)
+        channel?.tune?.(
+          station.body,
+          (lastRadio - station.start) / 1000,
+          station.name,
+        );
     }
-    let me = { ...snapshot(), voice: !!mic };
-    let data = leader ? [[peer.id, me], ...players] : me;
+    let me = { ...snapshot(), session: sessionId, voice: !!mic };
+    let others = players,
+      data = me;
+    if (leader) {
+      others = seating.update(new Map([[peer.id, me], ...players]));
+      data = [...others];
+      mySeat = others.get(peer.id);
+      others.delete(peer.id);
+    }
     for (let c of links.values())
       if (c.open && c.dataChannel.bufferedAmount < 32000) c.send(data);
-    receive(players, leader ? null : players.get(host));
+    receive(others, leader ? null : others.get(host), mySeat, peer.id);
     $("friends").textContent =
       (main ? "S" + roomNumber + " · " : "Custom ") +
       (players.size + 1) +
@@ -567,6 +722,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       .map(
         (s) =>
           s.name +
+          (s.riding ? " · Passenger" : "") +
           " · " +
           s.score +
           " memories · " +

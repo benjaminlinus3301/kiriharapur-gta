@@ -44,8 +44,23 @@ const html = template
       extra +
       "</style>",
   )
+  .replace("VILLAGE_LOGO", () => fs.readFileSync("logo.webp", "base64"))
   .replaceAll("LANE_IMAGE", () => fs.readFileSync("lane.webp", "base64"))
   .replace("DANCE_TRACK", () => fs.readFileSync("dance.mp3", "base64"))
   .replace("AUDIO", () => fs.readFileSync("summer.mp3", "base64"))
   .replace("GAME_JS", () => js);
 fs.writeFileSync("index.html", html);
+
+const admin = require("esbuild").buildSync({
+  entryPoints: ["admin.js"],
+  write: false,
+  bundle: true,
+  minify: true,
+}).outputFiles[0].text;
+fs.writeFileSync(
+  "admin.html",
+  fs
+    .readFileSync("admin-shell.html", "utf8")
+    .replace("VILLAGE_LOGO", () => fs.readFileSync("logo.webp", "base64"))
+    .replace("ADMIN_JS", () => admin),
+);

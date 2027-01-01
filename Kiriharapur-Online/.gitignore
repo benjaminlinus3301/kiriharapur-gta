@@ -1,1 +1,5 @@
 node_modules
+
+# Owner credentials belong outside the web root.
+*Admin-Key*.json
+*.pem

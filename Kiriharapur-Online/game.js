@@ -1032,7 +1032,236 @@ function lap() {
       " m";
 }
 
+// Passenger position and camera follow the same rendered vehicle as other players.
+let pendingRide = null,
+  ticket = 0,
+  trip = 0,
+  riding = null,
+  myId = "",
+  mySeat = 0,
+  occupancy = 1,
+  sentAt = 0;
+let injuredUntil = 0,
+  immuneUntil = 0,
+  stumble = 0;
+const seatLimit = (model) => (fleet[model]?.bike ? 2 : 4);
+function candidate() {
+  if (drive || riding || height > 0.2) return;
+  let best = 4,
+    result;
+  for (const [id, { state: s }] of remotes) {
+    if (!s.drive || Math.abs(s.speed) > 1.45) continue;
+    const d = hypot(x - s.x, z - s.z);
+    if (d < best) {
+      best = d;
+      result = { id, s, full: s.occupancy >= seatLimit(s.model) };
+    }
+  }
+  return result;
+}
+function boardRide({ id, s, full }) {
+  if (full) {
+    say("Vehicle full");
+    return;
+  }
+  if (pendingRide) return;
+  if (armed) arm(false);
+  stand(true);
+  clearControls();
+  gesture = null;
+  pendingRide = id;
+  ticket++;
+  sentAt = t;
+  say("Joining " + s.name + "…");
+}
+function disembark(note) {
+  pendingRide = null;
+  if (!riding) return;
+  const d = remotes.get(riding)?.state;
+  const angle = d?.yaw ?? yaw;
+  const ox = d?.x ?? x,
+    oz = d?.z ?? z;
+  const rects = [...traffic(), footprint(car), ...obstacles];
+  const side = mySeat === 3 ? 1 : -1;
+  outer: for (let radius of [1.92, 2.45, 3.34, 4.2, 5.2, 6.6, 8.2]) {
+    for (let j of [0, 4, 1, 7, 3, 5, 2, 6]) {
+      let a = angle + (pi * j) / 4,
+        u = ox + side * cos(a) * radius,
+        v = oz + side * sin(a) * radius;
+      if (absBound(u, v) && !rects.some((r) => contains(r, u, v, 0.29))) {
+        x = u;
+        z = v;
+        break outer;
+      }
+    }
+  }
+  riding = null;
+  mySeat = 0;
+  gesture = null;
+  lookAngle = 0;
+  avatarYaw = yaw = angle;
+  hero.visible = true;
+  clearControls();
+  height = velocity = 0;
+  pitch = 0.22;
+  immuneUntil = t + 1.65;
+  document.body.classList.remove("riding");
+  $("rideBadge").hidden = true;
+  for (const key of ["jump", "hit", "gun", "run"]) $(key).hidden = false;
+  if (note) say(note);
+}
+function seatsChanged(self, id) {
+  if (!id) return;
+  myId = id;
+  occupancy = self?.occupancy || 1;
+  if (
+    riding &&
+    (!remotes.get(riding)?.state.drive || self?.riding !== riding)
+  ) {
+    disembark("Ride ended");
+    return;
+  }
+  if (!pendingRide || self?.ticket !== ticket || self.request !== pendingRide)
+    return;
+  if (!self.riding) {
+    pendingRide = null;
+    say("No seat available · wait for a stop");
+    return;
+  }
+  if (riding) return;
+  const d = remotes.get(self.riding)?.state;
+  if (!d?.drive) return;
+  riding = self.riding;
+  mySeat = self.seat;
+  if (armed) arm(false);
+  stand(true);
+  gesture = null;
+  hero.visible = false;
+  clearControls();
+  height = velocity = 0;
+  lookAngle = 0;
+  arrivalFocus = 0;
+  pitch = 0.23;
+  x = d.x;
+  z = d.z;
+  yaw = d.yaw;
+  document.body.classList.add("riding");
+  for (const key of ["jump", "hit", "gun", "run"]) $(key).hidden = true;
+  say("Riding with " + d.name + " · Look around freely");
+}
+function passengerModels() {
+  const seats = new Map();
+  for (const [id, r] of remotes) {
+    if (r.state.riding) seats.set(id, [r.body, r.state.riding, r.state.seat]);
+  }
+  if (riding) seats.set(myId, [hero, riding, mySeat]);
+  function cabin(v, driver, model) {
+    if (fleet[model]?.bike) return;
+    const used = [...seats.values()]
+      .filter((s) => s[1] === driver)
+      .map((s) => s[2]);
+    if (!!v.userData.cabin !== !!used.length) mount(v, model, !!used.length);
+    if (used.length)
+      for (let n = 1; n <= 3; n++)
+        v.getObjectByName("seat" + n).visible = used.includes(n);
+  }
+  if (drive) cabin(car, myId, variant);
+  for (const [id, r] of remotes)
+    if (r.state.drive) cabin(r.vehicle, id, r.state.model);
+  for (const [id, [body, d, seat]] of seats) {
+    const v = d === myId ? car : remotes.get(d)?.vehicle;
+    body.visible = false;
+    if (!v) continue;
+    if (fleet[v.userData.model]?.bike) {
+      body.visible = true;
+      body.position.copy(v.position);
+      body.rotation.set(0, v.rotation.y, 0);
+      body.translateZ(0.715);
+      body.position.y += 0.043;
+      body.walk(0);
+      for (const j of [0, 2]) {
+        body.limbs[j].rotation.x = 0.61;
+        body.limbs[j + 1].rotation.x = 1.23;
+      }
+    }
+    const tag = remotes.get(id)?.tag;
+    if (tag) {
+      tag.position.copy(v.position);
+      tag.position.y += 3.12 + 0.43 * seat;
+    }
+  }
+}
+function struck(s) {
+  const h = s.impact;
+  if (
+    !h ||
+    h.kind !== "soft" ||
+    !myId ||
+    h.target !== myId ||
+    riding ||
+    drive ||
+    height > 1.15 ||
+    t < immuneUntil ||
+    hypot(x - h.x, z - h.z) > 3.75 ||
+    hypot(x - s.x, z - s.z) > 5.35
+  )
+    return;
+  if (armed) arm(false);
+  stand(true);
+  gesture = null;
+  clearControls();
+  immuneUntil = t + 1.85;
+  stumble = 0.61;
+  injuredUntil = t + 6;
+  health = Math.max(0, health - (h.n > 0.71 ? 2 : 1));
+  let dx = x - s.x,
+    dz = z - s.z,
+    k = hypot(dx, dz) || 1;
+  const u = dx / k,
+    v = dz / k;
+  const walls = [...obstacles, footprint(car), ...traffic()];
+  for (let i = 0; i < 5 + 10 * h.n; i++) {
+    const a = x + u * 0.118,
+      b = z + v * 0.118;
+    if (!absBound(a, b) || walls.some((r) => contains(r, a, b, 0.23))) break;
+    x = a;
+    z = b;
+  }
+  velocity = 2.1 + 2.6 * h.n;
+  $("impact").classList.remove("flash");
+  void $("impact").offsetWidth;
+  $("impact").classList.add("flash");
+  say(s.name + " · Vehicle hit! " + health + "/3 hearts");
+  if (!health) {
+    travel(0, 5, 0);
+    health = 3;
+    say("Back at home · Health restored");
+  }
+}
+function riderHud() {
+  const d = remotes.get(riding)?.state;
+  const label = $("rideBadge"),
+    w = $("wound");
+  label.hidden = !d && !(drive && occupancy > 1);
+  if (!label.hidden)
+    label.textContent =
+      (d ? "Passenger · " + d.name : "Driver") +
+      " · " +
+      (d?.occupancy || occupancy) +
+      "/" +
+      seatLimit(d?.model ?? variant) +
+      " seats";
+  w.hidden = t > injuredUntil || !!riding || drive || health >= 3;
+  if (!w.hidden)
+    w.textContent =
+      "♥".repeat(health) + "♡".repeat(3 - health) + " · Eat to recover";
+}
+
 function openGarage() {
+  if (riding || pendingRide) {
+    say("Exit your ride first");
+    return;
+  }
   clearControls();
   fx.update(0, false, 0, variant);
   previewCar(variant);
@@ -1053,17 +1282,23 @@ function traffic(includeTraffic = true) {
   const active = parked.map(footprint);
   if (includeTraffic)
     for (const d of villageTraffic.drivers) active.push(footprint(d.vehicle));
-  for (let { state: s } of remotes.values()) {
+  for (let [id, { state: s }] of remotes) {
+    if (s.riding) continue;
     if (s.drive) {
       const spec = fleet[s.model] || fleet[0];
       active.push([s.x, s.z, spec.width / 2, spec.length / 2, "metal", s.yaw]);
-    } else if (s.height < 1.2) active.push([s.x, s.z, 0.27, 0.27, "soft"]);
+    } else if (s.height < 1.2)
+      active.push([s.x, s.z, 0.27, 0.27, "soft", 0, id]);
   }
   for (let npc of [...villagers, ...sellers, coach])
     active.push([npc.position.x, npc.position.z, 0.31, 0.31, "soft"]);
   return active;
 }
 function setDriving(value) {
+  if (!value && car.userData.cabin) mount(car, variant, false);
+  if (value) trip++;
+  occupancy = 1;
+  pendingRide = null;
   stand(true);
   drive = value;
   arrivalFocus = 0;
@@ -1209,9 +1444,9 @@ $("brake").onlostpointercapture =
   $("brake").onpointercancel =
   $("brake").onpointerup =
     () => (brakeHeld = false);
-function crash(a, b, kind, amount) {
+function crash(a, b, kind, amount, target) {
   impactCount++;
-  latestImpact = { x: a, z: b, kind, n: amount };
+  latestImpact = { x: a, z: b, kind, n: amount, target };
   fx.burst(a, b, kind, amount);
   $("impact").classList.remove("flash");
   void $("impact").offsetWidth;
@@ -1249,7 +1484,7 @@ function updateDash() {
 }
 function look(dx, dy) {
   arrivalFocus = 0;
-  if (drive) {
+  if (drive || riding) {
     lookAngle += dx;
     lookHold = 1.1;
   } else yaw += dx;
@@ -1328,7 +1563,7 @@ function stand(reset = false) {
   $("rest").setAttribute("aria-pressed", "false");
 }
 function rest() {
-  if (drive || height || velocity > 0) return;
+  if (drive || riding || pendingRide || height || velocity > 0) return;
   if (seated) {
     stand();
     return;
@@ -1341,7 +1576,7 @@ function rest() {
   $("rest").setAttribute("aria-pressed", "true");
 }
 function openBag() {
-  if (drive || height) return;
+  if (drive || riding || pendingRide || height) return;
   if (armed) arm(false);
   clearControls();
   bag.open();
@@ -1350,6 +1585,15 @@ $("rest").onclick = rest;
 $("food").onclick = openBag;
 function act() {
   begin();
+  if (riding || pendingRide) {
+    disembark("Left the vehicle");
+    return;
+  }
+  const ride = candidate();
+  if (ride) {
+    boardRide(ride);
+    return;
+  }
   if (armed) arm(false);
   if (height > 0) return;
   if (drive) {
@@ -1406,6 +1650,7 @@ $("act").onclick = act;
 const panel = $("places");
 let arrivalFocus = 0;
 function travel(a, b, r, focus = 0) {
+  disembark();
   socialUI.leaveScreen();
   gesture = null;
   setDriving(false);
@@ -1727,7 +1972,7 @@ for (let j = 0; j < 5; j++) {
 }
 function arm(value) {
   if (value) stand(true);
-  if (drive) {
+  if (drive || riding || pendingRide) {
     if (value) say("Step out of the car first");
     value = false;
   }
@@ -1851,14 +2096,14 @@ $("reload").onclick = reload;
 
 function jump() {
   begin();
-  if (!drive && !height) {
+  if (!drive && !riding && !pendingRide && !height) {
     stand(true);
     velocity = 7;
   }
 }
 function strike() {
   begin();
-  if (drive || t - attack < 0.44) return;
+  if (drive || riding || pendingRide || t - attack < 0.44) return;
   stand(true);
   attack = t;
   if (
@@ -1889,7 +2134,7 @@ function updateActivities(dt) {
   coach.rotation.y = Math.atan2(17 - x, 15.55 - z);
   coach.walk(0);
   coach.rotation.z = round > t ? 0.5 : 0;
-  if (!drive && hypot(x - 17, z - 15.55) < 4.8 && round < t) {
+  if (!drive && !riding && hypot(x - 17, z - 15.55) < 4.8 && round < t) {
     counter += dt;
     hint =
       "का हो पहलवान!  " +
@@ -1915,6 +2160,7 @@ function updateActivities(dt) {
     if (
       m.visible &&
       !drive &&
+      !riding &&
       hypot(x - m.position.x, z - m.position.z) < 1.65
     ) {
       m.visible = false;
@@ -1932,6 +2178,15 @@ function updateActivities(dt) {
     hint = "Collect golden mangoes • " + fruit + " / 8";
   for (let { body, vehicle, tag, meal, state: s } of remotes.values()) {
     resetGesture(body);
+    body.rotation.z = 0.41 * (s.hurt || 0);
+    if (s.riding) {
+      body.visible = false;
+      vehicle.visible = false;
+      ridePose(body, vehicle, false);
+      sitPose(body, 0);
+      meal.present(null);
+      continue;
+    }
     body.visible = !s.drive || !!fleet[s.model]?.bike;
     vehicle.visible = !!s.drive;
     if (s.drive) roll(vehicle, s.speed || 0, s.steer || 0, dt, s.braking);
@@ -1965,7 +2220,7 @@ function remove(id) {
   r.body.traverse((o) => o.material?.dispose());
   remotes.delete(id);
 }
-function receive(players, owner) {
+function receive(players, owner, self, idLocal) {
   villageTraffic.sync(owner?.drivers);
   if (owner) {
     hour = owner.hour;
@@ -2039,11 +2294,13 @@ function receive(players, owner) {
       s.impact
     ) {
       let hit = s.impact;
+      struck(s);
       fx.burst(hit.x, hit.z, hit.kind, hit.n, false);
     }
     dress(r.body, s.style, s.color);
     r.state = s;
   }
+  seatsChanged(self, idLocal);
 }
 let gesture = null;
 const moves = actions({
@@ -2054,7 +2311,7 @@ const moves = actions({
       gesture = null;
       return;
     }
-    if (drive || height || snacks.phase(t)) {
+    if (drive || riding || pendingRide || height || snacks.phase(t)) {
       say("Stand on foot with empty hands to emote");
       return;
     }
@@ -2087,6 +2344,10 @@ function connectGame() {
       model: variant,
       speed: motion.v,
       drivers: villageTraffic.snapshot(),
+      request: pendingRide,
+      ticket,
+      trip,
+      hurt: Math.min(1, stumble * 1.65),
       sit: sitAmount,
       meal: snacks.phase(t),
       gesture,
@@ -2111,6 +2372,9 @@ function connectGame() {
     receive,
     () => {
       villageTraffic.sync(null);
+      disembark();
+      myId = "";
+      occupancy = 1;
       for (let id of remotes.keys()) remove(id);
     },
     say,
@@ -2152,6 +2416,12 @@ function frame(now) {
     return;
   }
   t += dt;
+  if (!riding && pendingRide && t - sentAt > 3) {
+    pendingRide = null;
+    say("No response from the driver");
+  }
+  if (riding && !remotes.get(riding)?.state.drive) disembark("Ride ended");
+  stumble = Math.max(0, stumble - dt);
   hour = (hour + dt / 25) % 24;
   let day = T.MathUtils.smoothstep(sin(((hour - 6) * pi) / 12), -0.18, 0.23);
   night = day < 0.5;
@@ -2170,7 +2440,7 @@ function frame(now) {
   walking = false;
   const streetBlocks = traffic(false);
   streetBlocks.push(footprint(car));
-  if (!drive) streetBlocks.push([x, z, 0.32, 0.32, "soft"]);
+  if (!drive && !riding) streetBlocks.push([x, z, 0.32, 0.32, "soft"]);
   villageTraffic.step(dt, streetBlocks);
   // Skip the detailed traffic meshes beyond the fog. Simulate them everywhere.
   const range = hd ? 104 : 64;
@@ -2195,7 +2465,15 @@ function frame(now) {
     0,
     1,
   );
-  if (drive) {
+  if (riding) {
+    const v = remotes.get(riding).vehicle;
+    x = v.position.x;
+    z = v.position.z;
+    yaw = avatarYaw = -v.rotation.y;
+    lookAngle += turn * dt * 1.94;
+  } else if (pendingRide || stumble > 0.24) {
+    walking = false;
+  } else if (drive) {
     let steer = T.MathUtils.clamp(turn + mx, -1, 1),
       gas = T.MathUtils.clamp(f + my, -1, 1);
     let next = motion.step(
@@ -2268,14 +2546,21 @@ function frame(now) {
   resetGesture(hero);
   let p = drive ? car : hero;
   updateActivities(dt);
-  const floor = drive ? 0 : floorAt(x, z);
+  if (riding) {
+    const v = remotes.get(riding).vehicle;
+    x = v.position.x;
+    z = v.position.z;
+    yaw = avatarYaw = -v.rotation.y;
+  }
+  const floor = drive || riding ? 0 : floorAt(x, z);
   p.position.set(x, 0.09 + height + floor - 0.67 * sitAmount, z);
   p.rotation.y = drive ? -yaw : -avatarYaw;
+  hero.rotation.z = stumble * 0.78;
   hero.walk(walking ? sin(t * 11) * 0.58 : 0);
   hero.punch(punch);
   sitPose(hero, sitAmount);
   hero.limbs[3].rotation.y = 0;
-  snacks.update(t, drive || armed || !!punch);
+  snacks.update(t, drive || !!riding || armed || !!punch);
   sellers.forEach((seller, i) => {
     const d = hypot(x - seller.position.x, z - seller.position.z);
     seller.visible = d < range;
@@ -2306,6 +2591,7 @@ function frame(now) {
     else pose(hero, gesture);
   }
   ridePose(hero, car, drive);
+  passengerModels();
   weapons();
   air(t, day, hd);
   partyLights(t, x, z, socialUI.track);
@@ -2320,8 +2606,9 @@ function frame(now) {
     p.rotation.y = Math.atan2(p.position.x - x, p.position.z - z);
   });
   near = stops.findIndex(([a, b]) => hypot(a - x, b - z) < 6);
-  const view = yaw + (drive ? lookAngle : 0);
-  let dist = drive ? (camera.aspect < 0.7 ? 8.8 : 7.65) : armed ? 3.4 : 5.3;
+  const view = yaw + (drive || riding ? lookAngle : 0);
+  let dist =
+    drive || riding ? (camera.aspect < 0.7 ? 8.8 : 7.65) : armed ? 3.4 : 5.3;
   if (x < -99 && !drive && !armed) dist += arrivalFocus * 0.85;
   for (let i = 0.6; i < dist; i += 0.2)
     if (
@@ -2338,11 +2625,11 @@ function frame(now) {
     }
   camera.position.set(
     x - dist * sin(view),
-    (drive ? 2.04 : 1.55) +
+    (drive || riding ? 2.04 : 1.55) +
       floor +
       height * 0.65 +
       pitch * dist +
-      (drive ? Math.max(0, 4 - dist) * 0.78 : 0),
+      (drive || riding ? Math.max(0, 4 - dist) * 0.78 : 0),
     z + dist * cos(view),
   );
   const inside =
@@ -2466,9 +2753,31 @@ function frame(now) {
         : touchMode()
           ? "Left stick drives · Right stick looks"
           : "W S Drive · A D Steer · Space Brake · V Garage";
+  const ride = candidate();
+  if (ride || pendingRide || riding) {
+    $("act").textContent = riding
+      ? "Exit"
+      : pendingRide
+        ? "Cancel"
+        : ride.full
+          ? "Full"
+          : "Join ride";
+    if (t > until)
+      $("tip").textContent = riding
+        ? "Passenger · Drag to look · Exit to get out"
+        : pendingRide
+          ? "Waiting for a seat"
+          : ride.s.name +
+            " · " +
+            (ride.s.occupancy || 1) +
+            "/" +
+            seatLimit(ride.s.model) +
+            " seats";
+  }
+  riderHud();
   lap();
   map();
   renderer.render(scene, camera);
-  socialUI.project(camera, atStage(x, z) && !drive && !armed);
+  socialUI.project(camera, atStage(x, z));
 }
 requestAnimationFrame(frame);
