@@ -1,10 +1,10 @@
-import { campus, shrineFloor } from "./campus.js";
+import { campus, templeFloor } from "./campus.js";
 import * as T from "three";
 import { mount } from "./vehicles.js";
 const { PI, sin, cos, abs } = Math;
 
 export function floorAt(x, z) {
-  if (x < -97) return shrineFloor(x, z);
+  if (x < -97) return templeFloor(x, z);
   if (z < -49 || z > -36.7 || abs(x) > 8.1) return 0;
   if (z < -39 || abs(x) <= 4) return 1.6;
   return Math.max(0, Math.ceil((7.6 - abs(x)) / 0.36)) * 0.16;
@@ -243,7 +243,7 @@ export function landmarks({
     box(cream, j * 1.51 - 6.8, 5.29, -38.42, 0.32, 0.06, 0.3);
   const garageBoundary = [0, -43, 8.23, 6.32, "stone"];
 
-  // The western river separates the school and the shrine. Leave one road-width gap.
+  // The western river separates the school and Gayatri Temple. Leave one road-width gap.
   for (let s of [-1, 1]) {
     const a = -87 + 8.08 * s;
     for (let [start, end] of [
@@ -385,6 +385,6 @@ export function landmarks({
     tree,
     rand,
   });
-  const shrineBoundary = [-109, -45.5, 7.7, 7.62, "stone"];
-  return { flow, garageBoundary, shrineBoundary, lamp };
+  const templeBoundary = [-109, -45.5, 7.7, 7.62, "stone"];
+  return { flow, garageBoundary, templeBoundary, lamp };
 }

@@ -25,6 +25,9 @@ const element = () => ({
   append(...buttons) {
     this.children.push(...buttons);
   },
+  replaceChildren(...nodes) {
+    this.children = nodes;
+  },
   getContext() {
     return ctx;
   },
@@ -229,8 +232,8 @@ for(const b of [6,97]){
 }
 visit("DPS Kiriharapur");walk(0,65)
 assert(z< -44,"School gate "+x+" "+z)
-visit('Sayed Baba Dargah');walk(0,67)
-assert(z< -43,"Dargah entrance "+x+" "+z)
+visit('Gayatri Temple');walk(0,67)
+assert(z< -43,"Temple entrance "+x+" "+z)
 assert.equal(contact(-87,-20,0,0,obstacles).kind,"water")
 for(let k=0;k<fleet.length;k++)for(let a=-99;a<=-76;a+=.5)
   assert.equal(contact(a,-32,-pi/2,k,obstacles),null,"Bridge blocked at "+a)
@@ -266,20 +269,68 @@ const otherPlayer=remotes.get("visitor").body
 assert(otherPlayer.restLegs[1][0].visible&&otherPlayer.bentArm[0].visible)
 remove("visitor")
 console.log("Passed sitting, standing, orbit, eating all five snacks, packing paan, controls and remote gestures")
-// Touch-select the dargah marker on the real projection, then travel and walk up the steps.
+// Touch-select the temple marker on the real projection, then travel and walk up the steps.
 const board=$("atlas");board.getBoundingClientRect=()=>({left:0,top:0,width:1080,height:615})
 menu();const s0=564/192,u=540+(-109+15)*s0,v=307.5-47*s0;
 board.onpointerdown(press(21,u,v));board.onpointerup(press(21,u,v))
-assert.equal($("placeLabel").textContent,"Sayed Baba Dargah")
+assert.equal($("placeLabel").textContent,"Gayatri Temple")
 $("atlasPlus").onclick();$("atlasMinus").onclick()
 $("atlasMe").onclick();$("atlasAll").onclick()
 board.onpointerdown(press(22,u,v));board.onpointerup(press(22,u,v));$("goPlace").onclick()
 advance(1);assert.equal(x,-109);walk(0,68);assert(0.89<floorAt(x,z)&&z< -43)
-walk(0,40);assert(z> -46.5,"Cannot walk through the shrine")
+walk(0,40);assert(z> -46.5,"Cannot walk through the idol")
 visit("DPS Kiriharapur");walk(0,95);assert(z< -50,"Reach the classroom")
-assert.equal(mapEntries.length,19)
+assert.equal(mapEntries.length,24)
 for(const opt of $("landmark").children){visit(opt.textContent)}
-console.log("Passed all 19 destinations, tap-to-select map, zoom, new classroom and shrine floor")
+visit("Sayed Baba Dargah")
+walk(yaw,57);assert(z<6,"Walk directly in from dargah arrival "+x+" "+z)
+walk(0,36);assert(z>2.7,"Cannot walk through the enclosure")
+travel(-18.46,10,0);walk(0,24);assert(z<6.3,"Second dargah door")
+visit("Banyan Field");act();assert(done.has(4),"Golu's memory")
+travel(60,9,0);walk(0,43);assert(z>2.5,"Banyan trunk blocks player")
+visit("Party Square");assert.equal($("act").textContent,"Screen")
+act();assert($("cinema").open)
+const submit={preventDefault(){}}
+$("videoUrl").value="https://notyoutube.test/watch?v=TEST_ONLY01"
+$("videoForm").onsubmit(submit)
+assert(!$("bigScreen").children.length)
+$("videoUrl").value="https://youtu.be/TEST_ONLY01?test=1"
+$("videoForm").onsubmit(submit)
+assert.equal($("bigScreen").children[0].src,"https://www.youtube-nocookie.com/embed/TEST_ONLY01?playsinline=1&rel=0")
+$("closeCinema").onclick();$("cinema").onclose()
+assert(!socialUI.busy)
+socialUI.channel.suggest({name:'A',body:'TEST_ONLY02'})
+assert(!$('suggestion').hidden);act();$('watch').onclick()
+assert($("bigScreen").children[0].src.includes('/TEST_ONLY02?'))
+$("closeCinema").onclick();$("cinema").onclose()
+onkeydown({key:"t",preventDefault(){}});assert($("conversation").open)
+onkeydown({key:"w"});onkeydown({key:"g"});assert(!keys.w&&!armed)
+let msg;socialUI.channel.bind((k,s)=>{msg=[k,s];return true})
+$("chatInput").value=" Where is Golu? ";$("chatForm").onsubmit(submit)
+assert.deepEqual(msg,['chat','Where is Golu?'])
+socialUI.channel.message({body:"<i>hello</i>",name:"Warsu",mine:false})
+assert.equal($('chatLog').children[0].children[1],'<i>hello</i>')
+$("closeChat").onclick()
+console.log("Passed both dargah entrances, banyan collision, video validation and opt-in, chat and key isolation")
+Object.defineProperty(globalThis,'navigator',{value:{maxTouchPoints:5},configurable:true})
+for(const [w,h] of [[390,844],[768,1024],[1024,768],[844,390]]){
+ innerWidth=w;innerHeight=h;onresize();assert.equal(camera.aspect,Math.max(w,h)/Math.min(w,h))
+ const rotated=w<h
+ left.onpointerdown(rotated?press(51,90,50):press(51,50,10))
+ right.onpointerdown(rotated?press(52,50,91):press(52,91,50))
+ assert(moveStick.y>.99 && viewStick.x>.99 && Math.abs(moveStick.x)<.01)
+ clearControls()
+ if(rotated){
+  board.getBoundingClientRect=()=>({left:0,top:0,width:w,height:h})
+  const scale=Math.min((h-54)/198,(w-51)/192)
+  const pick=press(71,w/2+47*scale,h/2-94*scale)
+  menu();board.onpointerdown(pick);board.onpointerup(pick)
+  assert.equal($('placeLabel').textContent,'Gayatri Temple')
+  panel.close()
+ }
+}
+console.log("Passed rotated phone and tablet view, both sticks, map pick and native landscape")
+console.log("Passed all 24 destinations, tap-to-select map, zoom, new classroom and temple floor")
 `;
 const out = esbuild.buildSync({
   stdin: { contents: code, resolveDir: process.cwd() },

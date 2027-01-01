@@ -1,3 +1,4 @@
+import { bounds, px, py } from "./display.js";
 // Pointer capture keeps each thumb assigned to its own stick, even off the pad.
 export function joystick(base, begin) {
   let thumb = base.firstElementChild;
@@ -10,11 +11,11 @@ export function joystick(base, begin) {
   }
   function track(e) {
     if (e.pointerId !== state.id) return;
-    const box = base.getBoundingClientRect(),
+    const box = bounds(base),
       radius = box.width * 0.335;
     if (!radius) return;
-    const x = (e.clientX - box.left - box.width / 2) / radius,
-      y = (box.top + box.height / 2 - e.clientY) / radius;
+    const x = (px(e) - box.left - box.width / 2) / radius,
+      y = (box.top + box.height / 2 - py(e)) / radius;
     const len = Math.hypot(x, y),
       scale = Math.max(1, len);
     const inertia = Math.max(0, Math.min(1, (len - 0.12) / 0.88)) / (len || 1);

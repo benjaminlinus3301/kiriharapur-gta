@@ -1,4 +1,4 @@
-import { schoolName, shrineName } from "./campus.js";
+import { schoolName, templeName } from "./campus.js";
 // New landmarks use metres in the same X/Z grid as the original village.
 export const destinations = [
   [0, -24, "Hero Garage", 0],
@@ -8,7 +8,7 @@ export const destinations = [
   [1.65, -6.75, "Fruit cart", 1.57],
   [-64, -32, schoolName, 0],
   [-75.5, -32, "River bridge", -Math.PI / 2],
-  [-109, -31, shrineName, 0],
+  [-109, -31, templeName, 0],
   [26, -56, "Clock tower", 1.57],
   [0, 64, "Bus stand", -1.57],
   [60, 62, "Paintball range", 0],

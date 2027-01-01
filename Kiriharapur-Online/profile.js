@@ -1,3 +1,4 @@
+import { landscape, width, height, px } from "./display.js";
 import * as T from "three";
 const $ = (id) => document.getElementById(id);
 const palette = [
@@ -163,6 +164,7 @@ export function setupProfile({ person, renderer, hero, enter, clear, quiet }) {
   };
   $("startGame").onclick = () => {
     if (!open) return;
+    landscape();
     name = $("nick").value.trim().slice(0, 16) || "Warsu";
     $("nick").value = name;
     try {
@@ -199,12 +201,12 @@ export function setupProfile({ person, renderer, hero, enter, clear, quiet }) {
   const spin = $("turnLook");
   spin.onpointerdown = (e) => {
     spin.setPointerCapture(e.pointerId);
-    drag = e.clientX;
+    drag = px(e);
   };
   spin.onpointermove = (e) => {
     if (drag !== null) {
-      angle += (e.clientX - drag) * 0.014;
-      drag = e.clientX;
+      angle += (px(e) - drag) * 0.014;
+      drag = px(e);
     }
   };
   spin.onpointercancel =
@@ -215,8 +217,8 @@ export function setupProfile({ person, renderer, hero, enter, clear, quiet }) {
   refresh();
   function draw(dt) {
     age += dt;
-    const w = innerWidth,
-      h = innerHeight,
+    const w = width(),
+      h = height(),
       portrait = h >= w;
     const size = portrait
       ? editing

@@ -2,7 +2,7 @@ import { Peer } from "peerjs";
 // The public PeerJS broker exchanges connection details. Gameplay travels over WebRTC.
 export const CAPACITY = 8;
 const PUBLIC_ROOMS = 4;
-const MAIN = "kiriharapur-benjaminlinus3301-v3-main";
+const MAIN = "kiriharapur-benjaminlinus3301-v4-main";
 export function online(snapshot, receive, reset, notify, options = {}) {
   const broker = options.broker || {
     config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
@@ -27,6 +27,65 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     ready = false,
     timer,
     epoch = 0;
+  // Each room has a single relay. A guest can supply a message body,
+  // while the sender and location always come from its current player state.
+  const channel = options.channel;
+  const throttle = new Map();
+  let selected = null;
+  function accept(kind, body) {
+    if (typeof body !== "string" || body.length > 360) return "";
+    if (kind === "video") return /^[\w-]{11}$/.test(body) ? body : "";
+    return kind === "chat"
+      ? body
+          .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ")
+          .trim()
+          .slice(0, 180)
+      : "";
+  }
+  function relay(id, state, kind, body) {
+    if (!state || !body) return false;
+    const tag = id + ":" + kind,
+      time = Date.now();
+    if (time - (throttle.get(tag) || 0) < (kind === "video" ? 3500 : 390))
+      return false;
+    if (
+      kind === "video" &&
+      (Math.abs(state.x - 105) > 11.5 || state.z < 6.5 || state.z > 25.5)
+    )
+      return false;
+    throttle.set(tag, time);
+    const packet = { kind, body, author: id, name: state.name.slice(0, 16) };
+    if (kind === "video") selected = packet;
+    for (let c of links.values())
+      if (c.open && players.has(c.peer)) c.send(packet);
+    deliver(packet);
+    return true;
+  }
+  function deliver(d) {
+    const body = accept(d.kind, d.body);
+    if (!body || typeof d.name !== "string") return;
+    const value = {
+      body,
+      name: d.name.slice(0, 16),
+      mine: d.author === peer.id,
+    };
+    if (d.kind === "video") channel?.suggest(value);
+    else channel?.message(value);
+  }
+  channel?.bind((kind, text) => {
+    let body = accept(kind, text);
+    if (!ready || !peer || !body) return false;
+    if (leader) return relay(peer.id, snapshot(), kind, body);
+    const c = links.get(host);
+    if (!c?.open) return false;
+    let key = "self:" + kind;
+    if (Date.now() - (throttle.get(key) || 0) < (kind === "video" ? 3500 : 405))
+      return false;
+    throttle.set(key, Date.now());
+    if (kind === "video") c.send(snapshot());
+    c.send({ kind, body });
+    return true;
+  });
   function status(s) {
     $("status").textContent = s;
   }
@@ -58,6 +117,9 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     links.clear();
     players.clear();
     reset();
+    selected = null;
+    throttle.clear();
+    channel?.room(false);
     $("main").disabled = false;
     $("setup").hidden = false;
     $("code").value = "";
@@ -121,6 +183,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
   };
   function show() {
     ready = true;
+    channel?.room(true);
     clearTimeout(timer);
     $("setup").hidden = !main;
     $("connected").hidden = false;
@@ -151,9 +214,18 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     });
     c.on("data", (d) => {
       if (p !== peer || links.get(c.peer) !== c) return;
+      if (d?.kind === "chat" || d?.kind === "video") {
+        if (leader)
+          relay(c.peer, players.get(c.peer), d.kind, accept(d.kind, d.body));
+        else if (c.peer === host) deliver(d);
+        return;
+      }
       last = Date.now();
       if (leader) {
-        if (valid(d)) players.set(c.peer, clean(d));
+        if (valid(d)) {
+          if (!players.has(c.peer) && selected && c.open) c.send(selected);
+          players.set(c.peer, clean(d));
+        }
       } else if (d === "full") {
         if (main) nextPublic("full");
         else
@@ -181,6 +253,8 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     function drop() {
       if (p !== peer || links.get(c.peer) !== c) return;
       links.delete(c.peer);
+      throttle.delete(c.peer + ":chat");
+      throttle.delete(c.peer + ":video");
       players.delete(c.peer);
       stopCall(c.peer);
       if (!leader) disconnected("Host left the room");
@@ -428,6 +502,8 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       for (let c of links.values())
         if (Date.now() - c.lastSeen() > 20000) {
           links.delete(c.peer);
+          throttle.delete(c.peer + ":chat");
+          throttle.delete(c.peer + ":video");
           players.delete(c.peer);
           stopCall(c.peer);
           c.close();
@@ -448,7 +524,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
           s.name +
           " · " +
           s.score +
-          " runs · " +
+          " memories · " +
           (s.points || 0) +
           " pts" +
           (s.voice ? " ♫" : ""),

@@ -1,3 +1,13 @@
+import { social } from "./social.js";
+import {
+  orient,
+  width as gameWidth,
+  height as gameHeight,
+  px,
+  py,
+  icons,
+} from "./display.js";
+import { villageLanes, additions, lanes, atStage } from "./lanes.js";
 import { sitPose, picnic } from "./leisure.js";
 import { villageMap } from "./atlas.js";
 import {
@@ -37,7 +47,9 @@ const $ = (id) => document.getElementById(id),
 const canvas = renderer.domElement;
 canvas.id = "world";
 document.body.append(canvas);
+icons();
 function resize() {
+  orient();
   renderer.setPixelRatio(
     Math.min(
       devicePixelRatio,
@@ -48,8 +60,8 @@ function resize() {
       ),
     ),
   );
-  renderer.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth / innerHeight;
+  renderer.setSize(gameWidth(), gameHeight());
+  camera.aspect = gameWidth() / gameHeight();
   camera.fov = camera.aspect < 0.65 ? 71 : camera.aspect < 1 ? 65 : 60;
   camera.updateProjectionMatrix();
 }
@@ -357,19 +369,19 @@ function house(x, z, angle, name, i) {
       b(pick(cloth), R() * 6 - 3, 2.22, 5.4, 0.17, 0.37, 0.13);
   }
   if (i === 3) {
-    for (let j = 0; j < 6; j++)
-      b(
-        j % 2 ? cream : 0xff9631,
-        0,
-        h + j * 0.48,
-        0,
-        6 - j * 0.75,
-        0.55,
-        6 - j * 0.75,
+    obj(3, 0xff7516, x, h + 3, z, 8.27, 6.48, 8.27);
+    for (let j = 0; j < 7; j++)
+      cyl(
+        0xe7a728,
+        x,
+        h + 6.29 + j * 0.158,
+        z,
+        0.67 - j * 0.079,
+        0.18,
+        0.67 - j * 0.079,
       );
-    obj(3, 0xff9623, x, h + 4, z, 2.6, 3, 2.6);
-    cyl(iron, x, h + 5.9, z, 0.06, 2, 0.06);
-    b(red, 0.62, h + 6.5, 0, 1.23, 0.65, 0.05);
+    cyl(iron, x, h + 8, z, 0.054, 2.4, 0.054);
+    b(0xffc120, 0.69, h + 8.72, 0, 1.38, 0.78, 0.038);
     return;
   }
   if (i === 1) {
@@ -435,7 +447,11 @@ for (let i = -7; i <= 7; i++)
     );
     for (let k = -11; k <= 11; k += 3)
       box(0x889733, x + k, 0.017, z, 0.12, 0.04, 23);
-    if (R() < 0.83) tree(x + 11, z + 10);
+    if (
+      R() < 0.83 &&
+      !(x + 11 > 38 && x + 11 < 133 && z + 10 > -104 && z + 10 < 28)
+    )
+      tree(x + 11, z + 10);
   }
 const roads = [
   [-30, -32, -127, -32],
@@ -485,11 +501,17 @@ const stops = [
   [
     66,
     -86,
-    "Gaytri Temple",
+    "Palm Mandir",
     "Rani",
     "We used to count the ripples here until the evening bell.",
   ],
-  [58, 32, "Cricket ground", "Golu", "Six! Straight into the mustard field."],
+  [
+    57,
+    13,
+    "Banyan Field",
+    "Golu",
+    "We used to swing from those roots till Dadi called us home.",
+  ],
   [
     0,
     97,
@@ -544,6 +566,8 @@ for (let i = 0; i < 3000; i++) {
   let a = R() * 160 - 80,
     b = R() * 160 - 80;
   if (
+    (a > 40 && b < 28) ||
+    (a < -13 && a > -26 && b > -4 && b < 14) ||
     (b < -36 && a < 9 && b > -54) ||
     roads.some(([x, z, u, v]) =>
       Math.abs(x - u) < 1 ? Math.abs(a - x) < 5 : Math.abs(b - z) < 5,
@@ -554,13 +578,8 @@ for (let i = 0; i < 3000; i++) {
 }
 cyl(0x409eaf, 50, 0.09, -65, 32, 0.1, 29);
 solid.push([50, -65, 13, 12]);
-cyl(0x88ad49, 58, 0.075, 9, 41, 0.08, 41);
-box(0xdaba7d, 58, 0.13, 9, 4, 0.08, 21);
-for (let z of [0, 18])
-  for (let x of [57.7, 58, 58.3]) cyl(cream, x, 0.7, z, 0.08, 1.2, 0.08);
-sign("Cricket Ground", 58, 2.1, 26, 6);
 sign("Mango Grove", -60, 2.1, 26, 6);
-for (let x of [58, -60])
+for (let x of [-60])
   for (let a of [-2, 2]) box(iron, x + a, 0.9, 26, 0.12, 1.8, 0.12);
 // Training circle, village charpoys, street lanterns, and strings of festival bunting.
 cyl(0xc0804b, 17, 0.075, 16, 10, 0.13, 10);
@@ -641,17 +660,52 @@ const west = landmarks({
   teal,
   red,
 });
+const partyLights = villageLanes({
+  scene,
+  box,
+  cyl,
+  ball,
+  obj,
+  solid,
+  tree,
+  trees,
+  wallMaps,
+});
 const air = villageAir({ scene, sky, roads, trees, box, ball, cyl, lamps });
-for (let [k, list] of batches.entries()) {
-  let m = new T.InstancedMesh(geo[k], new T.MeshLambertMaterial(), list.length);
-  list.forEach(([matrix, c], i) => {
-    m.setMatrixAt(i, matrix);
-    m.setColorAt(i, new T.Color(c));
-  });
-  m.castShadow = m.receiveShadow = true;
-  scene.add(m);
+// Frustum-cull street details in neighbourhoods. Large terrain pieces
+// have their own persistent batch to keep crossings and the horizon intact.
+const scenery = [],
+  villageMaterial = new T.MeshLambertMaterial();
+for (const [k, list] of batches.entries()) {
+  const regions = new Map();
+  for (const item of list) {
+    const e = item[0].elements;
+    const u = Math.round(e[12] / 48),
+      v = Math.round(e[14] / 48);
+    const id =
+      Math.max(
+        Math.abs(e[0]),
+        Math.abs(e[2]),
+        Math.abs(e[8]),
+        Math.abs(e[10]),
+      ) > 22
+        ? "terrain"
+        : u + "," + v;
+    if (!regions.has(id)) regions.set(id, { u: u * 48, v: v * 48, items: [] });
+    regions.get(id).items.push(item);
+  }
+  for (const [id, { u, v, items }] of regions) {
+    const mesh = new T.InstancedMesh(geo[k], villageMaterial, items.length);
+    items.forEach(([matrix, color], i) => {
+      mesh.setMatrixAt(i, matrix);
+      mesh.setColorAt(i, new T.Color(color));
+    });
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    if (id !== "terrain") scenery.push({ u, v, mesh });
+  }
 }
-
+const grasses = scene.children.filter((o) => o.userData.grass);
 function person(color) {
   let p = new T.Group();
   scene.add(p);
@@ -796,8 +850,6 @@ let x = 0,
   drive = false,
   keys = {},
   near = 0,
-  bat = false,
-  score = 0,
   night = false,
   done = new Set(),
   run = false,
@@ -811,7 +863,8 @@ const garage = $("garage"),
   obstacles = [
     ...barriers(solid, trees),
     west.garageBoundary,
-    west.shrineBoundary,
+    west.templeBoundary,
+    [-20.5, 2, 5.38, 5.6, "stone"],
   ];
 const sellers = merchants(person),
   snacks = refreshments(hero);
@@ -1040,7 +1093,7 @@ function setDriving(value) {
   if (value) {
     fx.wake();
     height = velocity = 0;
-    bat = false;
+
     armed = false;
     hero.weapon.visible = false;
     x = car.position.x;
@@ -1278,7 +1331,7 @@ function stand(reset = false) {
   $("rest").setAttribute("aria-pressed", "false");
 }
 function rest() {
-  if (drive || height || velocity > 0 || bat) return;
+  if (drive || height || velocity > 0) return;
   if (seated) {
     stand();
     return;
@@ -1291,7 +1344,7 @@ function rest() {
   $("rest").setAttribute("aria-pressed", "true");
 }
 function openBag() {
-  if (drive || height || bat) return;
+  if (drive || height) return;
   if (armed) arm(false);
   clearControls();
   bag.open();
@@ -1302,17 +1355,12 @@ function act() {
   begin();
   if (armed) arm(false);
   if (height > 0) return;
-  if (bat) {
-    bat = false;
-    if (Math.abs(sin(t * 3)) < 0.32) {
-      done.add(4);
-      score += 6;
-      say("Golu • " + stops[4][4] + "  " + score + " runs");
-    } else say("Bowled! Try again.");
-    return;
-  }
   if (drive) {
     exitVehicle();
+    return;
+  }
+  if (atStage(x, z) && !nearestRide([car, ...parked], x, z)) {
+    socialUI.showScreen();
     return;
   }
   const stall = closestStall(x, z);
@@ -1352,11 +1400,6 @@ function act() {
   }
   if (near < 0) {
     menu();
-    return;
-  }
-  if (near === 4) {
-    stand(true);
-    bat = true;
     return;
   }
   done.add(near);
@@ -1418,9 +1461,13 @@ stops.forEach(([a, b, name], i) =>
   mapEntries.push({
     name,
     action: () =>
-      travel(a, b + 1, i === 4 ? 0 : i === 0 || i === 5 ? -pi / 2 : -0.42),
+      i === 4
+        ? travel(a, b + 4, 0.115, 2.33)
+        : travel(a, b + 1, i === 0 || i === 5 ? -pi / 2 : -0.42),
   }),
 );
+for (const [name, a, b, r, lift] of additions)
+  mapEntries.push({ name, action: () => travel(a, b, r, lift) });
 const atlas = villageMap({
   roads,
   trees,
@@ -1431,12 +1478,12 @@ const atlas = villageMap({
 function menu() {
   clearControls();
   if (armed) arm(false);
-  bat = false;
+
   atlas.show();
 }
 $("menu").onclick = $("map").onclick = menu;
 onkeydown = (e) => {
-  if (profile.active) return;
+  if (profile.active || socialUI.busy || e.isComposing) return;
   if (bag.panel.open) {
     if (e.key.toLowerCase() === "b" && !e.repeat) bag.panel.close();
     return;
@@ -1465,6 +1512,11 @@ onkeydown = (e) => {
   }
   keys[k] = 1;
   if (!e.repeat) {
+    if (k === "t") {
+      e.preventDefault();
+      socialUI.openChat();
+      return;
+    }
     if (k === "h" && drive) $("horn").onclick();
     if (k === "c") rest();
     if (k === "b") openBag();
@@ -1488,19 +1540,19 @@ document.addEventListener("visibilitychange", () => {
 canvas.onpointerdown = (e) => {
   if (drag) return;
   begin();
-  drag = [e.clientX, e.clientY, e.clientX, e.clientY, e.pointerId];
+  drag = [px(e), py(e), px(e), py(e), e.pointerId];
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
   if (drag && e.pointerId === drag[4]) {
-    look((e.clientX - drag[0]) * 0.007, (e.clientY - drag[1]) * 0.005);
-    drag[0] = e.clientX;
-    drag[1] = e.clientY;
+    look((px(e) - drag[0]) * 0.007, (py(e) - drag[1]) * 0.005);
+    drag[0] = px(e);
+    drag[1] = py(e);
   }
 };
 canvas.onpointerup = (e) => {
   if (drag && drag[4] === e.pointerId) {
-    if (armed && hypot(e.clientX - drag[2], e.clientY - drag[3]) < 6) fire();
+    if (armed && hypot(px(e) - drag[2], py(e) - drag[3]) < 6) fire();
     drag = null;
   }
 };
@@ -1529,6 +1581,14 @@ function map() {
     c.strokeStyle = "#f6dda7";
     c.stroke();
   }
+  for (const p of lanes) {
+    c.beginPath();
+    c.moveTo(p[0], p[1]);
+    for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+    c.lineWidth = 3.5;
+    c.strokeStyle = "#ebc597";
+    c.stroke();
+  }
   for (let [a, b, w, d] of solid) {
     if ((a === 50 && b === -65) || (a === -87 && d > 25)) continue;
     c.fillStyle = "#ad7151";
@@ -1547,7 +1607,7 @@ function map() {
     c.arc(d.vehicle.position.x, d.vehicle.position.z, 1.5, 0, pi * 2);
     c.fill();
   }
-  for (let [a, b] of destinations) {
+  for (let [a, b] of [...destinations, ...additions.map((a) => a.slice(5))]) {
     c.fillStyle = "#f7faf6";
     c.fillRect(a - 2.7, b - 2.7, 5.4, 5.4);
   }
@@ -1667,8 +1727,8 @@ for (let j = 0; j < 5; j++) {
 }
 function arm(value) {
   if (value) stand(true);
-  if (drive || bat) {
-    if (value) say("Step out of the car or finish batting first");
+  if (drive) {
+    if (value) say("Step out of the car first");
     value = false;
   }
   armed = value;
@@ -1791,14 +1851,14 @@ $("reload").onclick = reload;
 
 function jump() {
   begin();
-  if (!drive && !bat && !height) {
+  if (!drive && !height) {
     stand(true);
     velocity = 7;
   }
 }
 function strike() {
   begin();
-  if (drive || bat || t - attack < 0.44) return;
+  if (drive || t - attack < 0.44) return;
   stand(true);
   attack = t;
   if (
@@ -1981,6 +2041,13 @@ function receive(players, owner) {
     r.state = s;
   }
 }
+const socialUI = social({
+  clear: clearControls,
+  bg,
+  play,
+  notify: say,
+  quiet: () => fx.update(0, false, 0, variant),
+});
 function connectGame() {
   begin();
   online(
@@ -1999,7 +2066,7 @@ function connectGame() {
       impact: latestImpact,
       height: height + (drive ? 0 : floorAt(x, z)),
       hour,
-      score,
+      score: done.size,
       armed,
       shot: shots,
       aim: pitch,
@@ -2017,6 +2084,7 @@ function connectGame() {
       for (let id of remotes.keys()) remove(id);
     },
     say,
+    { channel: socialUI.channel },
   );
 }
 const profile = setupProfile({
@@ -2040,7 +2108,7 @@ function frame(now) {
     renderGarage(dt);
     return;
   }
-  if (panel.open || bag.panel.open || $("lobby").open) {
+  if (panel.open || bag.panel.open || $("lobby").open || socialUI.busy) {
     clearControls();
     fx.update(0, false, 0, variant);
     return;
@@ -2068,6 +2136,13 @@ function frame(now) {
   villageTraffic.step(dt, streetBlocks);
   // Skip the detailed traffic meshes beyond the fog. Simulate them everywhere.
   const range = hd ? 104 : 64;
+  for (const { u, v, mesh } of scenery)
+    mesh.visible = hypot(u - x, v - z) < (hd ? 184 : 137);
+  for (const grass of grasses)
+    grass.visible =
+      hd &&
+      hypot(grass.userData.grass[0] - x, grass.userData.grass[1] - z) < 64;
+
   for (let g of parked)
     g.visible = hypot(x - g.position.x, z - g.position.z) < range;
   car.visible = true;
@@ -2118,7 +2193,7 @@ function frame(now) {
     car.rotation.x =
       motion.shock * 0.091 * sin(t * 47) + (motion.brake ? 0.032 : 0);
     updateDash();
-  } else if (!bat) {
+  } else {
     yaw += turn * dt * 2.15;
     let forward = f + my,
       amount = hypot(mx, forward),
@@ -2157,11 +2232,11 @@ function frame(now) {
   const floor = drive ? 0 : floorAt(x, z);
   p.position.set(x, 0.09 + height + floor - 0.67 * sitAmount, z);
   p.rotation.y = drive ? -yaw : -avatarYaw;
-  hero.walk(walking && !bat ? sin(t * 11) * 0.58 : 0);
+  hero.walk(walking ? sin(t * 11) * 0.58 : 0);
   hero.punch(punch);
   sitPose(hero, sitAmount);
   hero.limbs[3].rotation.y = 0;
-  snacks.update(t, drive || armed || bat || !!punch);
+  snacks.update(t, drive || armed || !!punch);
   sellers.forEach((seller, i) => {
     const d = hypot(x - seller.position.x, z - seller.position.z);
     seller.visible = d < range;
@@ -2179,6 +2254,9 @@ function frame(now) {
   ridePose(hero, car, drive);
   weapons();
   air(t, day, hd);
+  partyLights(t, x, z);
+  west.lamp.userData.dargah.visible =
+    Math.abs(x + 20.5) < 19 && Math.abs(z - 2) < 17;
   west.lamp.visible = Math.abs(x + 109) < 25 && Math.abs(z + 46) < 25;
   if (Math.abs(x + 87) < (hd ? 88 : 60)) west.flow(t);
   villagers.forEach((p, i) => {
@@ -2218,6 +2296,7 @@ function frame(now) {
     ((x < -4.6 &&
       x > -13.1 &&
       (Math.abs(z - 6) < 4.2 || Math.abs(z - 97) < 4.2)) ||
+      (Math.abs(x + 20.5) < 5.43 && Math.abs(z - 2) < 5.6) ||
       floor > 1.2 ||
       (Math.abs(x + 64) < 12 && z < -37 && z > -54) ||
       (Math.abs(x + 109) < 8.2 && z < -37.5 && z > -53.3));
@@ -2269,12 +2348,12 @@ function frame(now) {
   const stall = closestStall(x, z);
   const vehicle = nearestRide([car, ...parked], x, z);
   const workshop = atGarage(x, z);
-  $("act").textContent = bat
-    ? "Hit!"
-    : drive
-      ? fleet[variant].bike
-        ? "Dismount"
-        : "Exit car"
+  $("act").textContent = drive
+    ? fleet[variant].bike
+      ? "Dismount"
+      : "Exit car"
+    : atStage(x, z) && !vehicle
+      ? "Screen"
       : stall >= 0
         ? stalls[stall].action
         : workshop
@@ -2285,24 +2364,23 @@ function frame(now) {
               : "Drive"
             : near < 0
               ? "Travel"
-              : near === 4
-                ? "Bat"
-                : "Talk · " + stops[near][3];
-  $("tip").textContent = bat
-    ? "Hit on green   " + (Math.abs(sin(t * 3)) < 0.32 ? "🟢 NOW" : "🔴 Wait")
-    : t < until
+              : "Talk · " + stops[near][3];
+  $("tip").textContent =
+    t < until
       ? line
       : touchMode()
         ? "Left stick moves · Right stick looks"
         : "W S Move  ·  A D Turn  ·  Drag to look  ·  M Map";
-  if (t > until && !bat && hint) $("tip").textContent = hint;
+  if (t > until && hint) $("tip").textContent = hint;
   if (armed && t > until)
     $("tip").textContent = touchMode()
       ? "Drag to aim · Tap to fire"
       : "Drag to aim · Tap or F to fire · R to reload";
-  if (!drive && !armed && !bat && t >= until) {
+  if (!drive && !armed && t >= until) {
     const ui = $("tip");
     if (seated) ui.textContent = "Seated · Look around or open Food";
+    else if (atStage(x, z) && !vehicle)
+      ui.textContent = "Party Square · Open the YouTube screen";
     else if (stall >= 0)
       ui.textContent =
         stalls[stall].host +

@@ -1,8 +1,9 @@
 import * as T from "three";
 const { sin, cos, abs, PI } = Math;
 export const schoolName = "DPS Kiriharapur";
-export const shrineName = "Sayed Baba Dargah";
-export function shrineFloor(x, z) {
+import { gayatri, dargah } from "./sanctuaries.js";
+export const templeName = "Gayatri Temple";
+export function templeFloor(x, z) {
   if (abs(x + 109) > 7.65 || z < -53.2 || z > -37.82) return 0;
   if (z <= -40.22) return 0.9;
   if (abs(x + 109) > 5.98) return 0;
@@ -208,7 +209,7 @@ export function campus({
   solid.push([fx, fz, 1.73, 1.73]);
   tree(-48.6, -39.65);
 
-  // Orange shrine with a windowed upper floor, shaded stairs and a ribbed dome.
+  // Gayatri Temple with a windowed upper floor, shaded stairs and a ribbed dome.
   const dx = -109,
     dz = -46.65,
     orange = 0xf96328,
@@ -280,7 +281,7 @@ export function campus({
     let y = (j + 1) * 0.15;
     box(0xeeeae1, dx, 0.088 + y / 2, -38.02 - j * 0.4, 4.91, y, 0.409);
   }
-  enamel(dx, 5.05, -39.31, 7.8, 1.12, shrineName, "#fff4c7", "#136147");
+  enamel(dx, 5.05, -39.31, 7.8, 1.12, templeName, "#fff4c7", "#922c19");
   // Roof arcade and fluted, warm copper dome. Each rib follows the dome profile.
   cyl(orange, dx, 9.38, dz, 9.25, 0.56, 9.25);
   for (let j = 0; j < 20; j++) {
@@ -357,7 +358,7 @@ export function campus({
       0.48 - i * 0.11,
     );
 
-  // Marble floor, floral canopy and a silver chadar with an open viewing aisle.
+  // Marble floor and borders around the idol.
   box(white, dx, 0.967, dz, 14.65, 0.046, 12.54);
   for (let i = -6; i < 7; i++) {
     box(0xbdbbb0, dx + i, 1, dz, 0.016, 0.009, 12.36);
@@ -379,7 +380,7 @@ export function campus({
       );
   }
   box(white, dx, 2.88, -52.71, 14.58, 3.9, 0.16);
-  const altar = -48.47;
+
   // Ornamental wall panels above the back of the enclosure.
   for (let j = -2; j <= 2; j++) {
     const x = dx + j * 2.18;
@@ -404,153 +405,170 @@ export function campus({
       }
     }
   }
-  // Drape pattern, repeated independently on the canopy and the silver textile.
-  function weave(light) {
-    const sheet = document.createElement("canvas");
-    sheet.width = sheet.height = 256;
-    const g = sheet.getContext("2d");
-    g.fillStyle = light ? "#eee6da" : "#12705d";
-    g.fillRect(0, 0, 256, 256);
-    for (let j = 0; j < 6; j++)
-      for (let i = 0; i < 6; i++) {
-        let x = 51.2 * i,
-          y = 51.2 * j;
-        g.strokeStyle = light ? "#b9b1aa" : "#f6cd65";
-        g.lineWidth = 3;
-        g.beginPath();
-        g.moveTo(x - 25.6, y);
-        g.lineTo(x, y - 25.6);
-        g.lineTo(x + 25.6, y);
-        g.lineTo(x, y + 25.6);
-        g.closePath();
-        g.stroke();
-        for (let k = 0; k < 6; k++) {
-          const a = (k * PI) / 3;
-          g.fillStyle = light ? "#b89555" : "#c72d31";
+  const kit = { scene, box, cyl, ball, solid, block, enamel };
+  const lamp = gayatri(kit);
+  const interior = dargah(kit);
+  // The cloth and garland measurements use a local Y datum at the dais.
+  function enclosure({ dx, altar, box, ball, cyl, block, enamel }) {
+    // Drape pattern, repeated independently on the canopy and the silver textile.
+    function weave(light) {
+      const sheet = document.createElement("canvas");
+      sheet.width = sheet.height = 256;
+      const g = sheet.getContext("2d");
+      g.fillStyle = light ? "#eee6da" : "#12705d";
+      g.fillRect(0, 0, 256, 256);
+      for (let j = 0; j < 6; j++)
+        for (let i = 0; i < 6; i++) {
+          let x = 51.2 * i,
+            y = 51.2 * j;
+          g.strokeStyle = light ? "#b9b1aa" : "#f6cd65";
+          g.lineWidth = 3;
           g.beginPath();
-          g.ellipse(x + cos(a) * 7, y + sin(a) * 7, 6, 3, a, 0, PI * 2);
+          g.moveTo(x - 25.6, y);
+          g.lineTo(x, y - 25.6);
+          g.lineTo(x + 25.6, y);
+          g.lineTo(x, y + 25.6);
+          g.closePath();
+          g.stroke();
+          for (let k = 0; k < 6; k++) {
+            const a = (k * PI) / 3;
+            g.fillStyle = light ? "#bc3731" : "#c72d31";
+            g.beginPath();
+            g.ellipse(x + cos(a) * 7, y + sin(a) * 7, 6, 3, a, 0, PI * 2);
+            g.fill();
+          }
+          g.fillStyle = "#f9d171";
+          g.beginPath();
+          g.arc(x, y, 4, 0, 2 * PI);
           g.fill();
         }
-        g.fillStyle = "#f9d171";
-        g.beginPath();
-        g.arc(x, y, 4, 0, 2 * PI);
-        g.fill();
-      }
-    const map = new T.CanvasTexture(sheet);
-    map.colorSpace = T.SRGBColorSpace;
-    map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.repeat.set(3, 2);
-    return new T.MeshStandardMaterial({
-      map,
-      side: T.DoubleSide,
-      roughness: 0.68,
-      emissive: light ? 0x342c21 : 0x15120c,
-    });
-  }
-  const cloth = new T.Mesh(
-    new T.PlaneGeometry(7.5, 6.18, 28, 20),
-    weave(false),
-  );
-  const vs = cloth.geometry.attributes.position;
-  for (let i = 0; i < vs.count; i++)
-    vs.setZ(
-      i,
-      -0.43 * cos(vs.getX(i) * 0.42) * cos(vs.getY(i) * 0.51) +
-        0.048 * sin(vs.getX(i) * 14),
+      const map = new T.CanvasTexture(sheet);
+      map.colorSpace = T.SRGBColorSpace;
+      map.wrapS = map.wrapT = T.RepeatWrapping;
+      map.repeat.set(3, 2);
+      return new T.MeshStandardMaterial({
+        map,
+        side: T.DoubleSide,
+        roughness: 0.68,
+        emissive: light ? 0x342c21 : 0x15120c,
+      });
+    }
+    const cloth = new T.Mesh(
+      new T.PlaneGeometry(7.5, 6.18, 28, 20),
+      weave(false),
     );
-  cloth.geometry.computeVertexNormals();
-  cloth.rotation.x = -PI / 2;
-  cloth.position.set(dx, 4.62, altar);
-  scene.add(cloth);
-  const drape = new T.Mesh(
-    new T.SphereGeometry(1, 38, 18, 0, PI * 2, 0, PI / 2),
-    weave(true),
-  );
-  drape.position.set(dx, 1.78, altar);
-  drape.scale.set(2.45, 0.91, 1.16);
-  scene.add(drape);
-  block(0xd0cec6, dx, 1.39, altar, 5.85, 0.79, 3.32);
-  for (const s of [-1, 1]) {
-    for (const q of [-1, 1]) {
-      const a = dx + s * 3.37,
-        b = altar + q * 2.47;
-      cyl(0xd0cbb4, a, 2.83, b, 0.15, 3.66, 0.15);
-      solid.push([a, b, 0.104, 0.104, "metal"]);
-      for (let y of [1.34, 2.86, 4.16]) cyl(brass, a, y, b, 0.27, 0.121, 0.27);
+    const vs = cloth.geometry.attributes.position;
+    for (let i = 0; i < vs.count; i++)
+      vs.setZ(
+        i,
+        -0.43 * cos(vs.getX(i) * 0.42) * cos(vs.getY(i) * 0.51) +
+          0.048 * sin(vs.getX(i) * 14),
+      );
+    cloth.geometry.computeVertexNormals();
+    cloth.rotation.x = -PI / 2;
+    cloth.position.set(dx, 3.72, altar);
+    scene.add(cloth);
+    const drape = new T.Mesh(
+      new T.SphereGeometry(1, 38, 18, 0, PI * 2, 0, PI / 2),
+      weave(true),
+    );
+    drape.position.set(dx, 0.88, altar);
+    drape.scale.set(2.45, 0.91, 1.16);
+    scene.add(drape);
+    block(0xd0cec6, dx, 1.39, altar, 5.85, 0.79, 3.32);
+    for (const s of [-1, 1]) {
+      for (const q of [-1, 1]) {
+        const a = dx + s * 3.37,
+          b = altar + q * 2.47;
+        cyl(0xd0cbb4, a, 2.83, b, 0.15, 3.66, 0.15);
+        solid.push([a, b, 0.104, 0.104, "metal"]);
+        for (let y of [1.34, 2.86, 4.16])
+          cyl(brass, a, y, b, 0.27, 0.121, 0.27);
+      }
+      for (let j = -14; j <= 14; j++)
+        cyl(
+          0xbbbdb6,
+          dx + j * 0.216,
+          1.49,
+          altar + s * 1.92,
+          0.063,
+          0.95,
+          0.063,
+        );
+      for (let h of [1.11, 1.77, 1.93])
+        box(
+          h === 1.77 ? brass : white,
+          dx,
+          h,
+          altar + s * 1.92,
+          6.32,
+          0.062,
+          0.091,
+        );
+      solid.push([dx, altar + s * 1.92, 3.14, 0.057, "metal"]);
     }
-    for (let j = -14; j <= 14; j++)
-      cyl(0xbbbdb6, dx + j * 0.216, 1.49, altar + s * 1.92, 0.063, 0.95, 0.063);
-    for (let h of [1.11, 1.77, 1.93])
-      box(
-        h === 1.77 ? brass : white,
-        dx,
-        h,
-        altar + s * 1.92,
-        6.32,
-        0.062,
-        0.091,
-      );
-    solid.push([dx, altar + s * 1.92, 3.14, 0.057, "metal"]);
-  }
-  for (let j = -9; j <= 9; j++) {
-    const a = dx + j * 0.379;
-    const len = abs(j) > 6 ? 3.28 : 1.04 + 0.16 * cos(j * 1.63);
-    cyl(brass, a, 4.53 - len / 2, altar + 2.64, 0.035, len, 0.035);
-    for (let k = 0; k < len * 8; k++)
-      ball(
-        k % 3 ? 0xff9212 : 0xffc324,
-        a + 0.018 * sin(k * 2),
-        4.53 - k * 0.125,
-        altar + 2.64,
-        0.12,
-        0.168,
-        0.12,
-      );
-    for (let k = 0; k < 2; k++)
-      ball(
-        k ? 0xff9821 : 0xffcb22,
-        a,
-        3.61 + k * 0.22 + 0.48 * (j / 9) ** 2,
-        altar + 2.59,
-        0.388,
-        0.162,
-        0.175,
-      );
-  }
-  for (let j = 0; j < 36; j++)
-    for (let s of [-1, 1]) {
-      const u = -2.26 + 0.128 * j,
-        z = 0.38 + 0.12 * sin(j * 0.37);
-      const h =
-        0.91 * Math.sqrt(Math.max(0, 1 - (u / 2.45) ** 2 - (z / 1.16) ** 2));
-      ball(
-        j % 4 ? 0xffb408 : 0xd43d2b,
-        dx + u,
-        1.82 + h,
-        altar + s * z,
-        0.159,
-        0.16,
-        0.165,
-      );
+    for (let j = -9; j <= 9; j++) {
+      const a = dx + j * 0.379;
+      const len = abs(j) > 6 ? 3.28 : 1.04 + 0.16 * cos(j * 1.63);
+      cyl(brass, a, 4.53 - len / 2, altar + 2.64, 0.035, len, 0.035);
+      for (let k = 0; k < len * 8; k++)
+        ball(
+          k % 3 ? 0xff9212 : 0xffc324,
+          a + 0.018 * sin(k * 2),
+          4.53 - k * 0.125,
+          altar + 2.64,
+          0.12,
+          0.168,
+          0.12,
+        );
+      for (let k = 0; k < 2; k++)
+        ball(
+          k ? 0xff9821 : 0xffcb22,
+          a,
+          3.61 + k * 0.22 + 0.48 * (j / 9) ** 2,
+          altar + 2.59,
+          0.388,
+          0.162,
+          0.175,
+        );
     }
-  for (let j = -2; j <= 2; j++) {
-    const a = dx + j * 1.15;
-    cyl(brass, a, 3.95, altar, 0.035, 0.79, 0.035);
-    ball(0xffdd87, a, 3.52, altar, 0.24, 0.37, 0.24);
+    for (let j = 0; j < 36; j++)
+      for (let s of [-1, 1]) {
+        const u = -2.26 + 0.128 * j,
+          z = 0.38 + 0.12 * sin(j * 0.37);
+        const h =
+          0.91 * Math.sqrt(Math.max(0, 1 - (u / 2.45) ** 2 - (z / 1.16) ** 2));
+        ball(
+          j % 4 ? 0xffb408 : 0xd43d2b,
+          dx + u,
+          1.82 + h,
+          altar + s * z,
+          0.159,
+          0.16,
+          0.165,
+        );
+      }
+    for (let j = -2; j <= 2; j++) {
+      const a = dx + j * 1.15;
+      cyl(brass, a, 3.95, altar, 0.035, 0.79, 0.035);
+      ball(0xffdd87, a, 3.52, altar, 0.24, 0.37, 0.24);
+    }
+    enamel(
+      dx + 4.47,
+      2.33,
+      altar + 2.56,
+      2.18,
+      0.68,
+      "Sayed Baba Dargah",
+      "#ffffdd",
+      "#11604d",
+    );
+    box(ink, dx + 4.47, 1.69, altar + 2.48, 0.07, 1.43, 0.06);
+    const lamp = new T.PointLight(0xffe2ae, 13, 8, 1.8);
+    lamp.position.set(dx, 2.76, altar + 1.93);
+    scene.add(lamp);
+    return lamp;
   }
-  enamel(
-    dx + 4.47,
-    2.33,
-    altar + 2.56,
-    2.18,
-    0.68,
-    "Sayed Baba Dargah",
-    "#ffffdd",
-    "#11604d",
-  );
-  box(ink, dx + 4.47, 1.69, altar + 2.48, 0.07, 1.43, 0.06);
-  const lamp = new T.PointLight(0xffe2ae, 13, 8, 1.8);
-  lamp.position.set(dx, 3.66, altar + 1.93);
-  scene.add(lamp);
+  lamp.userData.dargah = enclosure(interior);
   return lamp;
 }

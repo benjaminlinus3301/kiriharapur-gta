@@ -4,11 +4,11 @@ Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The built index.ht
 
 ## Home and character
 
-Start as Warsu or type a different name. Use Customize for shirt, trousers, shoes, headwear and glasses. Drag the character to rotate the preview, or try Shuffle outfit. Play saves your choices in this browser and enters the game. The room button offers Edit character during play. Resume returns to your existing session. An invite link waits for Join room before connecting. Only the display name and appearance are shared with other players, along with the existing live game state.
+Start as Warsu or type a different name. Use Customize for shirt, trousers, shoes, headwear and glasses. Drag the character to rotate the preview, or try Shuffle outfit. Play saves your choices in this browser and enters the game. The room button offers Edit character during play. Resume returns to your existing session. An invite link waits for Join room before connecting. The room shares your display name, appearance, gameplay, and any messages or videos you choose to share.
 
 ## Main street and riverside
 
-Press M, tap Map or tap the minimap. The full map shows the river, fields, streets, buildings and 19 destinations. The blue arrow marks you and cyan dots mark other players. Drag to pan, pinch or scroll to zoom, or use the zoom buttons. Select a pin or choose Find a place, then Travel. The location button centers on you. Walk with W/S and steer with A/D or use the left thumbstick. E and the gold action button do the same thing.
+Press M, tap Map or tap the minimap. The full map shows the river, fields, streets, buildings and 24 destinations. The blue arrow marks you and cyan dots mark other players. Drag to pan, pinch or scroll to zoom, or use the zoom buttons. Select a pin or choose Find a place, then Travel. The location button centers on you. Walk with W/S and steer with A/D or use the left thumbstick. E and the gold action button do the same thing.
 
 ## Sitting and food
 
@@ -19,9 +19,18 @@ Press M, tap Map or tap the minimap. The full map shows the river, fields, stree
 ## Places
 
 - **Hero Garage** sits at the north end of the home lane. The blue grid glazing, dark top cladding, lattice panels, striped sign, split staircases and metal rails follow the supplied showroom photograph. It is a stylized model. Walk to either end of the steps and turn inwards to go upstairs. Use Browse near the steps or in the showroom. Drive or Ride delivers the selected model outside, facing the village. Garage is still available anywhere as a shortcut.
-- Three additional cars and three cycles are parked beside the roads near the east and west lanes, home, bus stand, cricket field and school. Approach a vacant vehicle and choose Drive or Ride. The previous vehicle stays where you left it when you switch roadside vehicles. Each player's parked fleet is local. Active player vehicles and the four moving villagers are shared. The room host simulates traffic along two lanes. Drivers slow for obstructions.
+- Three additional cars and three cycles are parked beside the roads near the east and west lanes, home, bus stand, Banyan Field and school. Approach a vacant vehicle and choose Drive or Ride. The previous vehicle stays where you left it when you switch roadside vehicles. Each player's parked fleet is local. Active player vehicles and the four moving villagers are shared. The room host simulates traffic along two lanes. Drivers slow for obstructions.
 - Visit **पप्पू पान भंडार** and use Paan ₹5 for meetha paan. A session starts with ₹50. Each mango picked up in the grove earns ₹5. Chai, fruit and bazaar snacks are free. Approach the left side of the food counter for samosas and the right side for jalebi. Using the action button consumes the item, restores three training hearts and boosts sprint speed for 30 seconds.
-- **DPS Kiriharapur** is next to the river. Walk through the flower-lined courtyard into the classroom. Go west over the steel bridge to **Sayed Baba Dargah**. The tricolour school wings and the orange shrine with its garlanded interior are stylized interpretations of the supplied references. Both landmarks, the showroom, Warsu’s home and Larsiya Library have walkable interiors. The bridge is the crossing for pedestrians, cycles and cars.
+- **DPS Kiriharapur** is next to the river. Walk through the flower-lined courtyard into the classroom. Head west over the steel bridge to **Gayatri Temple**. Climb the steps to see the idol under the scalloped arch.
+- **Sayed Baba Dargah** is just west of Warsu’s home. The narrow path behind the house leads to the green-and-white facade. Both doors lead to the silver chadar and marigold canopy.
+- **Banyan Field** is east of the village. Meet Golu, follow the paved road to **Old Tile House** and **Mural Lane**, then head north toward **Pump House** and the pond. These are stylized 3D interpretations of local photos and videos. Dimensions, names of new lanes and relative positions are approximate.
+
+## Room chat and Party Square
+
+- Tap the speech bubble by the microphone or press T. Send with Enter. Close the panel to move again. All players in this room can read the chat. Up to 60 recent messages stay in this browser while connected. The game clears them when you leave. Voice is separate and optional.
+- Open Map, choose **Party Square**, then Travel. Walk onto the dance floor, face the screen and press E or tap Screen. Paste an HTTPS YouTube link to an embeddable video you are allowed to show. Select Play & share. Other players can open the same screen and tap Watch. Each viewer starts playback individually. The selection is shared, and each player controls their own playhead. The game pauses its own music while the player is open.
+- The YouTube player needs an internet connection, a hosted page and permission to embed the chosen video. No video is downloaded or packaged with the game. When you open a video your browser connects to YouTube.
+- Phones and tablets switch to landscape. On Play the game requests fullscreen and the browser’s orientation lock. Browsers that decline use a rotated layout and remapped gestures. Hold the phone sideways. The device’s own keyboard may follow the system orientation.
 
 ## Driving and touch controls
 
@@ -60,7 +69,7 @@ Direct WebRTC peers may learn each other's IP addresses. Only share codes with t
 - W and S move, A and D steer, drag to look. Shift runs, Space jumps, F punches, E interacts, M opens the map and N changes the host clock. Touch controls are on screen.
 - Map → Paintball range equips the paintball gun. Drag to aim and fire with F or tap the view. G equips or holsters, R reloads. Hit five targets for a timed round. An inner hit earns 30 points and an outer hit earns 10. Local rounds reset automatically. Players see each other's shot effects and scores. The paintball gun does not damage people.
 - Visit the bazaar at Chai junction, school, bus stand and clock tower. These new fictional landmarks complement a stylized interpretation of the village based on rooftop photos and the two map screenshots. Only generated game geometry and textures are included.
-- Land five punches at the akhara. Jump over the trainer's counter. Walk through eight mangoes north of the grove. At cricket, swing when the indicator turns green. Talk to villagers for seven memories. Each player has a local vehicle and individual minigame progress.
+- Land five punches at the akhara. Jump over the trainer's counter. Walk through eight mangoes north of the grove. Talk to Golu under the banyan. Talk to villagers for seven memories. Each player has a local vehicle and individual minigame progress.
 
 ## Editing
 
@@ -69,9 +78,9 @@ Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run bui
 - profile.js handles the wardrobe, saved preferences and character preview. lane.webp is the original home background.
 - game.js handles the scene, character, controls, activities, map and scoring. Negative Z is north. Coordinates use approximate metres.
 - vehicles.js contains the original vehicle geometry and specs. drive.js handles movement, collisions, particles and vehicle sounds. touch.js handles independent joysticks.
-- district.js contains district buildings and fast travel points. landmarks.js builds the showroom, bridge and river. campus.js builds DPS Kiriharapur and Sayed Baba Dargah. Keep floorAt and shrineFloor aligned with their stairs.
+- district.js contains district buildings and fast travel points. landmarks.js builds the showroom, bridge and river. campus.js builds DPS Kiriharapur, Gayatri Temple and the garland canopy. sanctuaries.js adds the idol and Sayed Baba Dargah. Keep floorAt and templeFloor aligned with their stairs.
 - atlas.js draws the village map from the game grid. Pin order follows mapEntries in game.js. leisure.js handles sitting, articulated eating and the food bag.
 - market.js defines kiosks, shopkeepers, food models and effects. street.js defines parked vehicles, driving routes and synchronized NPC traffic.
 - atmosphere.js contains procedural road and tree textures, sky, lighting details and birds.
 - online.js manages main hosting, failover, custom invitations, avatar snapshots and opt-in voice. Change CAPACITY consistently across clients. Choose a new MAIN identifier for a separate public world.
-- shell.html supplies the HUD and dialogs. build.cjs bundles the page. check.cjs exercises geometry and game logic with a stub display.
+- lanes.js defines the new streets, banyan, eastern houses, party stage and map pins. display.js and controls.css handle landscape layout, touch coordinates and icons. social.js manages room chat and the YouTube player. shell.html supplies the HUD and dialogs. build.cjs bundles the page. check.cjs exercises geometry and game logic with a stub display.

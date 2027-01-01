@@ -1,3 +1,5 @@
+import { bounds, px, py } from "./display.js";
+import { lanes, additions } from "./lanes.js";
 // North is up. Roads and house footprints share the game's metre grid.
 // Marker anchors are on the landmarks. Arrival coordinates stay on walkable land.
 const places = [
@@ -8,7 +10,7 @@ const places = [
   [4, -6, "fruit", "Fresh mangoes"],
   [-64, -47, "school", "Visit the classroom"],
   [-87, -32, "bridge", "Cross the river"],
-  [-109, -47, "dome", "Visit the shrine"],
+  [-109, -47, "temple", "Visit Gayatri Temple"],
   [39, -56, "clock", "The pond road"],
   [-7, 64, "bus", "South road"],
   [60, 54, "target", "Five paintball targets"],
@@ -17,10 +19,11 @@ const places = [
   [-39, -21, "hall", "Meet Meera"],
   [9, -9, "shop", "Visit Deepu"],
   [66, -95, "temple", "Visit Rani"],
-  [58, 10, "bat", "Play cricket with Golu"],
+  [60, 1, "tree", "Under the banyan with Golu"],
   [-9, 97, "book", "Meet Ravi"],
   [-60, 19, "tree", "Collect mangoes"],
 ];
+places.push(...additions.map((row) => row.slice(5)));
 const icons = {
   car: "M3 17V12L6 5H18L21 12V17H3ZM4 11H20M6 14H8M16 14H18M6 18V20M18 18V20",
   leaf: "M4 21L15 10M6 18C1 12 6 5 20 4C20 16 15 21 6 18Z",
@@ -41,7 +44,7 @@ const icons = {
   shop: "M3 10L5 4H19L21 10Q19 14 16 10Q12 14 8 10Q5 14 3 10M5 12V20H19V12M10 20V15H14V20",
   temple:
     "M3 20H21M6 20V14H18V20M5 14L12 5L19 14ZM12 5V2L17 3L12 4M10 20V17H14V20",
-  bat: "M19 5L16 2L6 12L9 15ZM7 14L3 18M20 17A3 3 0 1 1 14 17A3 3 0 0 1 20 17",
+  film: "M2 4H22V19H2ZM10 8L16 11.5L10 15ZM8 22H16",
   book: "M12 7Q7 4 3 5V18Q8 17 12 20Q16 17 21 18V5Q16 4 12 7V20",
   tree: "M12 20V13M8 15Q1 15 6 9Q5 4 12 3Q19 4 18 9Q23 15 16 15Z",
 };
@@ -136,11 +139,13 @@ function paintWorld(g, { roads, trees, solid }) {
   dot(g, 50, -65, 15.5, "#65afb0");
   for (let i = 0; i < 32; i++)
     patch(g, 41 + rand() * 15, -74 + rand() * 18, 2, 0.3, "#def0d766");
-  dot(g, 58, 9, 20.2, "#599466");
-  dot(g, 58, 9, 18.8, "#9cca7d");
-  patch(g, 56, -1, 4, 20, "#edd18d");
-  patch(g, 56, 0.8, 4, 0.51, "white");
-  patch(g, 56, 17, 4, 0.51, "white");
+  patch(g, 41, -12, 48, 39, "#80b868");
+  patch(g, 94, -10, 35, 18, "#6ca054");
+  patch(g, 95, 6, 20, 18, "#655486");
+  for (const p of lanes) line(g, p, "#f4dbac", 3.8);
+  dot(g, 60, 1, 9, "#356440");
+  dot(g, 59, 0, 7, "#4b8f4c");
+  dot(g, 58, -1, 4, "#7eb45e");
   dot(g, 17, 16, 5, "#bd7956");
   dot(g, 17, 16, 4.1, "#e9b782");
   g.lineCap = "round";
@@ -166,6 +171,8 @@ function paintWorld(g, { roads, trees, solid }) {
   for (let z of [6, 97]) house(-9, z, 8, 8, "#c5704e");
   house(-65, -50, 24, 8, "#318076");
   house(-73, -43, 5.5, 11, "#318076");
+  house(-20.5, 2, 10.8, 11, "#009057");
+  dot(g, -20.5, 2, 3.7, "#e6f2ce");
   house(-109, -47, 15.4, 12, "#e46230");
   dot(g, -109, -47, 4.35, "#ce5129");
   dot(g, -109.7, -47.7, 3.6, "#ffa844");
@@ -287,7 +294,8 @@ export function villageMap({ roads, trees, solid, entries, state }) {
     // Offset closely spaced shop pins, retaining a line to their physical locations.
     const drawnPins = [];
     const priority = [
-      7, 5, 0, 12, 16, 15, 17, 18, 6, 9, 8, 11, 10, 13, 2, 1, 3, 4, 14,
+      7, 5, 19, 20, 21, 22, 23, 0, 12, 16, 15, 17, 18, 6, 9, 8, 11, 10, 13, 2,
+      1, 3, 4, 14,
     ];
     if (selected >= 0)
       priority.unshift(...priority.splice(priority.indexOf(selected), 1));
@@ -339,7 +347,7 @@ export function villageMap({ roads, trees, solid, entries, state }) {
         g.stroke(icon);
         g.restore();
       }
-      if (i >= 12 && player.done.has(i - 12))
+      if (i >= 12 && i < 19 && player.done.has(i - 12))
         dot(g, x + radius * 0.68, y - radius * 0.81, 4.2, "#ffb634");
       const zone = [x - radius, y - radius, 2 * radius, 2 * radius, i];
       hitZones.push(zone);
@@ -418,7 +426,7 @@ export function villageMap({ roads, trees, solid, entries, state }) {
     drawn = true;
   }
   function draw() {
-    const r = canvas.getBoundingClientRect(),
+    const r = bounds(canvas),
       dpr = Math.min(devicePixelRatio || 1, 2);
     W = Math.max(r.width, 1);
     H = Math.max(r.height, 1);
@@ -487,8 +495,8 @@ export function villageMap({ roads, trees, solid, entries, state }) {
   let moved = false,
     first;
   const point = (e) => {
-    const r = canvas.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    const r = bounds(canvas);
+    return { x: px(e) - r.left, y: py(e) - r.top };
   };
   canvas.onwheel = (e) => {
     e.preventDefault();

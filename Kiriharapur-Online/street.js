@@ -46,7 +46,7 @@ function make(scene, k, x, z, heading, npc = false) {
 export function parking(scene) {
   return [
     [8, 3.56, 16, 0],
-    [4, -26.12, 7, PI],
+    [4, -26.12, 19, PI],
     [2, 22.18, -5, 0],
     [10, -3.67, 52, PI],
     [5, 46, 35.71, PI / 2],

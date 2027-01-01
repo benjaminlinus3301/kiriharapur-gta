@@ -145,7 +145,7 @@ export function villageAir({
   );
   let dummy = new T.Object3D(),
     j = 0;
-  for (let [x, z, h] of trees) {
+  for (let [x, z, h, type] of trees) {
     if (Math.abs(x) > 105 || Math.abs(z) > 111) continue;
     for (let a = 0; a < 24; a++) {
       let angle = a * 2.4,
@@ -160,6 +160,7 @@ export function villageAir({
       dummy.updateMatrix();
       leaves.setMatrixAt(j++, dummy.matrix);
     }
+    if (type === "crown") continue;
     for (let k = 0; k < 4; k++)
       cyl(
         0x735139,

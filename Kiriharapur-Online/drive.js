@@ -11,10 +11,10 @@ export function barriers(solid, trees) {
   trees.forEach(([x, z]) => post(x, z, 0.25, "wood"));
   for (let j = 2; j < 9; j++) post(-4.4, j * 14 - 57, 0.12);
   for (let a of [-1, 1]) {
-    for (let x of [58, -60]) post(x + a * 2, 26);
+    for (let x of [-60]) post(x + a * 2, 26);
     post(17 + a * 2, 11);
   }
-  for (let z of [0, 18]) post(58, z, 0.34, "wood");
+
   for (let i = -2; i <= 2; i++) post(60 + i * 3.1, 48, 0.42);
 
   obstacles.push([-8, 64, 1.82, 4.12, "metal"]);

@@ -5,13 +5,14 @@
     <meta charset="utf-8" />
     <meta
       name="description"
-      content="Roam Kiriharapur with friends, from the cricket ground to the village bazaar."
+      content="Roam Kiriharapur with friends, from Banyan Field to the village bazaar."
     />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
     />
-    <style>
+    <style>:root{--cover-photo:url("data:image/webp;base64,LANE_IMAGE")}</style>
+    <style id="layout">
       * {
         box-sizing: border-box;
       }
@@ -1182,7 +1183,7 @@
         display: none;
       }
       body.opening {
-        background: #234537 url("data:image/webp;base64,LANE_IMAGE") center
+        background: #234537 var(--cover-photo) center
           center/cover no-repeat;
       }
       body.opening::before {
@@ -1798,7 +1799,9 @@
           font-size: 12px;
         }
       }
+      /* EXTRAS */
     </style>
+    <!--ROTATED_STYLE-->
   </head>
   <body class="opening">
     <div id="welcome">
@@ -1907,14 +1910,14 @@
       ><button id="quality" title="Switch graphics quality">HD</button
       ><button id="music">♫ Off</button
       ><button id="garageBtn" title="Choose a vehicle (V)">Garage</button
-      ><button id="menu">Map</button
+      ><button id="menu" title="Village map (M)">Map</button
       ><button
         id="friends"
         aria-label="Main server and custom rooms"
         title="Main server and custom rooms"
       >
         Main …</button
-      ><button id="mic" hidden>Voice off</button>
+      ><button id="mic" title="Toggle voice chat" hidden>Voice off</button><button id="chatBtn" aria-label="Room chat (T)" title="Room chat (T)">Chat</button>
     </nav>
     <div id="goal"></div>
     <canvas id="map" width="320" height="320" aria-label="Minimap"></canvas>
@@ -2060,6 +2063,19 @@
         Distance changes playback volume. Keep the host tab open.
       </p>
       <button id="back">Back to village</button>
+    </dialog>
+    <dialog id="conversation" aria-labelledby="msgTitle">
+      <div class="socialHead"><h2 id="msgTitle">Room chat</h2><button id="closeChat" aria-label="Close chat">×</button></div>
+      <div id="chatLog" role="log" aria-live="polite"></div>
+      <form id="chatForm"><input id="chatInput" aria-label="Message the room" maxlength="180" autocomplete="off" placeholder="Message the room…" enterkeyhint="send"><button aria-label="Send message" class="send">Send</button></form>
+      <div id="chatHint" role="status">Messages stay in this room.</div>
+    </dialog>
+    <dialog id="cinema" aria-labelledby="cinemaTitle">
+      <div class="socialHead"><h2 id="cinemaTitle">Party Square</h2><button id="closeCinema" aria-label="Close the big screen">×</button></div>
+      <div id="bigScreen"><div>▶<br>Village cinema</div></div>
+      <div id="suggestion" hidden><span id="suggestText"></span><button id="watch">Watch</button></div>
+      <form id="videoForm"><input id="videoUrl" aria-label="YouTube URL" type="url" required placeholder="Paste a YouTube link…" maxlength="1600" autocomplete="off"><button class="send">Play &amp; share</button></form>
+      <div id="videoHint" role="status">Choose an embeddable video you’re allowed to share. Each viewer taps Play.</div>
     </dialog>
     <audio loop id="bg" src="data:audio/mpeg;base64,AUDIO"></audio>
     <script>
