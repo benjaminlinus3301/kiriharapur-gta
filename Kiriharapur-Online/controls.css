@@ -482,3 +482,132 @@ body.riding #breakTools {
   text-align: center;
   padding: 10px;
 }
+
+#appTools {
+  position: absolute;
+  z-index: 3;
+  top: max(var(--top), 4vh);
+  right: max(var(--right), 3vw);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.editing #appTools {
+  display: none;
+}
+#installGame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  gap: 9px;
+  padding: 11px 18px;
+  color: #fff4d9;
+  border: 1px solid #ffeab269;
+  background: #103331f2;
+  box-shadow: 0 3px 14px #0d20244d;
+  font-size: 15px;
+  font-weight: 750;
+}
+#installGame svg {
+  color: var(--sun);
+}
+#installGame:hover {
+  background: #1b4e44;
+}
+#offlineBadge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 30px;
+  background: #0d2829bf;
+  color: #fff4dd;
+  pointer-events: none;
+}
+#offlineBadge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffc966;
+}
+#offlineBadge.saved::before {
+  background: #85e5ae;
+}
+#installPanel {
+  width: min(440px, 92vw);
+  padding: 23px;
+  max-height: 90dvh;
+}
+#installPanel p {
+  line-height: 1.5;
+}
+#installPanel .installHeading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+#installTitle {
+  color: #ffce77;
+  margin: 0;
+}
+#closeInstall {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+#nativeInstall {
+  background: var(--sun);
+  color: #0f302c;
+}
+#installStatus {
+  font-size: 13px;
+  color: #ffe3a7;
+}
+#installStatus:empty {
+  display: none;
+}
+#installPanel .offlineNote {
+  border-top: 1px solid #fff2;
+  padding-top: 14px;
+  color: #bdd7cc;
+  font-size: 13px;
+  margin-bottom: 0;
+}
+@media (max-height: 530px) {
+  #appTools {
+    top: max(10px, var(--top));
+    gap: 5px;
+  }
+  #installGame {
+    min-height: 41px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  #offlineBadge {
+    font-size: 10px;
+  }
+  #installPanel {
+    padding: 15px 18px;
+  }
+}
+@media (orientation: portrait) {
+  #appTools {
+    top: calc(var(--top) + 6px);
+    right: max(var(--right), 4vw);
+  }
+  #brand {
+    margin-top: 75px;
+  }
+  #installGame {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}

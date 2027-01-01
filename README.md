@@ -1,6 +1,12 @@
 # Kiriharapur Online
 
-Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The title screen uses logo.webp. The built index.html includes the game, Three.js, PeerJS and the original summer music. Play starts the music and connects to a room. Tap HD to switch to Lite and lower the graphics cost.
+Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The title screen uses logo.webp. The built index.html includes the game, Three.js, PeerJS and the original summer music. Play starts the music and connects to a room when online. Tap HD to switch to Lite and lower the graphics cost.
+
+## Install and play offline
+
+Open the game over HTTPS in a regular Chrome tab on Android. Tap **Install Game** on the title screen and confirm **Install** when Chrome offers it. You can also use Chrome’s menu → Add to Home screen → Install. If Chrome only offers a shortcut, update Chrome, open the game directly in Chrome and interact with the page for a little while. An old home screen shortcut does not automatically become an installed app. On iPhone or iPad, open in Safari and use Share → Add to Home Screen.
+
+Wait for **Solo ready offline** on the first visit. Launch from the new icon for a standalone window with a landscape preference. Use **Play solo** to explore offline. Rooms, voice, text chat and YouTube need internet. After reconnecting, use the room menu to join friends. If you clear browser data or the device frees storage, open the game online again before going offline.
 
 ## Home and character
 
@@ -84,7 +90,7 @@ The panel checks all four public rooms, including full rooms. Find a custom room
 
 ## Editing
 
-Use Node 22 or newer. In Kiriharapur-Online run npm ci, npm test and npm run build. Copy both index.html and admin.html to the repository root for GitHub Pages. Keep each copy in sync with its built original. GitHub Pages uses main and the root directory. Keep the included license files.
+Use Node 22 or newer. In Kiriharapur-Online run `npm ci`, `npm run build` and `npm test` in order. Copy `index.html`, `admin.html`, `manifest.webmanifest`, `sw.js` and the whole `icons/` directory to the repository root for GitHub Pages. Edit `install.js` for the installation prompt and `worker-source.js` for caching. The build regenerates `sw.js` with a new cache version when the game or app assets change. Keep each copy in sync with its built original. GitHub Pages uses main and the root directory. Keep the included license files.
 
 - profile.js handles the wardrobe, saved preferences and character preview. lane.webp is the original home background.
 - game.js handles the scene, character, controls, activities, map and scoring. Negative Z is north. Coordinates use approximate metres.

@@ -1,8 +1,16 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <title>Kiriharapur Online • Warsu's Summer</title>
     <meta charset="utf-8" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#133834" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kiriharapur" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Kiriharapur Online • Warsu's Summer</title>
     <meta
       name="description"
       content="Roam Kiriharapur with friends, from Banyan Field to the village bazaar."
@@ -1898,6 +1906,24 @@
           </a>
         </div>
       </div>
+      <aside id="appTools">
+        <button id="installGame" type="button" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+          </svg> Install Game
+        </button>
+        <span id="offlineBadge" role="status">Saving for offline play…</span>
+      </aside>
+      <dialog id="installPanel" aria-labelledby="installTitle">
+        <div class="installHeading">
+          <h2 id="installTitle">Install Kiriharapur</h2>
+          <button id="closeInstall" type="button" aria-label="Close installation help" autofocus>×</button>
+        </div>
+        <p id="installSteps"></p>
+        <p id="installStatus" role="status"></p>
+        <button id="nativeInstall" type="button" hidden>Install Game</button>
+        <p class="offlineNote">After “Solo ready offline” appears, you can explore the village offline. Multiplayer, chat and YouTube need internet.</p>
+      </dialog>
       <div id="turnLook" aria-label="Drag to turn character"></div>
     </div>
 
@@ -2093,6 +2119,7 @@
     </dialog>
     <audio id="danceAudio" loop preload="auto" src="data:audio/mpeg;base64,DANCE_TRACK"></audio>
     <audio loop id="bg" src="data:audio/mpeg;base64,AUDIO"></audio>
+    <script id="installation">INSTALL_JS</script>
     <script>
       GAME_JS;
     </script>

@@ -138,21 +138,31 @@ export function setupProfile({ person, renderer, hero, enter, clear, quiet }) {
     row.append(label, choices);
     $("palette").append(row);
   }
+  function updateLabel() {
+    const offline = globalThis.navigator?.onLine === false;
+    $("playLabel").textContent = inWorld
+      ? "Resume"
+      : offline
+        ? "Play solo"
+        : invited
+          ? "Join room"
+          : "Play";
+    $("welcomeInfo").textContent = inWorld
+      ? "Return to your current game"
+      : offline
+        ? "Offline · Explore the village solo"
+        : invited
+          ? "Private invitation · Voice off"
+          : "Public village · 8 per room · Voice off";
+  }
+  globalThis.addEventListener?.("offline", updateLabel);
+  globalThis.addEventListener?.("online", updateLabel);
   function editor(v) {
     editing = v;
     document.body.classList.toggle("editing", v);
     $("wardrobe").hidden = $("looksTitle").hidden = !v;
     $("editLabel").textContent = v ? "Back" : "Customize";
-    $("playLabel").textContent = inWorld
-      ? "Resume"
-      : invited
-        ? "Join room"
-        : "Play";
-    $("welcomeInfo").textContent = inWorld
-      ? "Return to your current game"
-      : invited
-        ? "Private invitation · Voice off"
-        : "Public village · 8 per room · Voice off";
+    updateLabel();
     $("cover").scrollTop = 0;
   }
   $("customize").onclick = () => editor(!editing);

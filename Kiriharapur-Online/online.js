@@ -574,7 +574,15 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       );
     else suggest(reason);
   }
+  function offline() {
+    leave("Solo play · Offline");
+    notify("Playing offline · Reconnect and use the room menu to join friends");
+  }
   function start(mode, number = 1) {
+    if (globalThis.navigator?.onLine === false) {
+      offline();
+      return;
+    }
     let value = $("room").value.trim().toUpperCase();
     if (mode === "join" && !/^[A-F0-9]{12}$/.test(value)) {
       status("Enter the 12-character room code");
@@ -762,6 +770,13 @@ export function online(snapshot, receive, reset, notify, options = {}) {
   }
   $("copy").onclick = () => copy(false);
   $("link").onclick = () => copy(true);
+  addEventListener("offline", offline);
+  addEventListener("online", () => {
+    if (!peer && !quitting) {
+      status("Back online · Choose a room to join");
+      notify("Back online · Open the room menu to join friends");
+    }
+  });
   addEventListener("pagehide", () => {
     quitting = true;
     leave();
