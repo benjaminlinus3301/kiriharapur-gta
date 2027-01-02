@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><linearGradient id="day" x2="0" y2="1"><stop stop-color="#61c6b8"/><stop offset=".71" stop-color="#ffe3a2"/></linearGradient></defs>
+<path fill="url(#day)" d="M0 0h512v512H0z"/><circle fill="#fff2ae" cx="302" cy="171" r="104"/>
+<path fill="#407765" d="M0 179L161 250 260 211 340 228 512 160V512H0Z"/><path fill="#93a442" d="M0 260Q317 310 512 239V512H0Z"/>
+<path fill="#f5b657" d="M0 318L246 292 201 313 0 405ZM512 298L294 311 512 346Z"/>
+<path d="M0 512C180 380 448 425 247 282C523 406 312 417 292 512Z" fill="#ffcf84"/>
+<path d="M17 351Q86 252 67 42L154 44Q78 276 178 343Z" fill="#443830"/>
+<g fill="#135149"><circle cx="127" cy="34" r="106"/><circle cx="40" cy="64" r="120"/><circle cx="19" cy="164" r="58"/><circle cx="208" cy="48" r="46"/></g>
+<path d="M405 340L419 81M381 113H455M366 134H465" stroke="#223c42" stroke-width="10"/>
+<path fill="none" stroke="#24413d" stroke-width="4" d="M199 236Q307 219 386 113L512 35M212 245Q325 236 450 113L512 79"/>
+<path fill="#1a4a3e" d="M0 404L179 352 0 472ZM512 344L377 376 512 391ZM512 416L381 438 323 512H512Z"/>
+<path fill="#f27732" d="M133 236L175 200 211 236Z"/><path fill="#fff6ce" d="M143 236H203V279H143Z"/><path fill="#663f36" d="M166 251H181V279H166Z"/></svg>

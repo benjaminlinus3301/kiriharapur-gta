@@ -2141,13 +2141,32 @@
     </dialog>
     <dialog id="cinema" aria-labelledby="cinemaTitle">
       <div class="socialHead"><h2 id="cinemaTitle">Party Square</h2><button id="closeCinema" aria-label="Close the big screen">×</button></div>
-      <section class="radioDesk"><span id="onAir">TOWN RADIO</span>
-      <div><button id="danceSong">Dhol Night</button><button id="summerSong">Summer Lane</button><button id="radioOff">Stop</button></div>
-      <p>Everyone in this room hears the same track across the village. Use ♫ to mute just your device.</p></section>
-      <div class="stageHeader">YouTube on the stage <button id="stopVideo" hidden>Hide for me</button><button id="endVideo" hidden>Stop for all</button></div>
+      <div id="radioGrid">
+        <section class="radioDesk" aria-label="Town Radio">
+          <div class="radioFace">
+            <span class="miniSleeve"><img id="radioCover" alt=""></span>
+            <div class="radioMeta"><span id="onAir">TOWN RADIO</span><strong id="radioName"></strong><span id="radioArtist"></span></div>
+          </div>
+          <div class="radioMeter"><span><i id="radioFill"></i></span><time id="radioClock"></time></div>
+          <div class="radioControls">
+            <button id="radioPrevious" title="Previous song" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></svg></button>
+            <button id="radioPlay"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/><rect x="5" y="5" width="14" height="14" rx="2"/></svg><span id="radioAction">Play</span></button>
+            <button id="radioNext" title="Next song" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7z"/></svg></button>
+            <button id="radioShuffle" aria-label="Shuffle" title="Shuffle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1-2 4-2h2m-3-3 3 3-3 3"/></svg></button>
+          </div>
+        </section>
+        <section class="playlist" aria-label="Playlist">
+          <div class="radioListHead"><b>Playlist</b><span id="songCount"></span><button id="radioRefresh" aria-label="Refresh playlist" title="Reload songs.json"><svg viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M20 9a8.5 8.5 0 0 0-16-1m0 7a8.5 8.5 0 0 0 16 1"/></svg>Refresh</button></div>
+          <input id="songSearch" type="search" placeholder="Search by song or artist" aria-label="Search the playlist" hidden>
+          <div id="songList"></div>
+        </section>
+      </div>
+      <div id="radioNotice" role="status">Pick a song to play across the village. Use ♫ to mute just your device.</div>
+      <details id="videoSection"><summary>YouTube on the stage</summary>
+      <div class="stageHeader"><button id="stopVideo" hidden>Hide for me</button><button id="endVideo" hidden>Stop for all</button></div>
       <div id="suggestion" hidden><span id="suggestText"></span><button id="watch">Rejoin</button></div>
       <form id="videoForm"><input id="videoUrl" aria-label="YouTube URL" type="url" required placeholder="Paste a YouTube link…" maxlength="1600" autocomplete="off"><button class="send">Show on stage</button></form>
-      <div id="videoHint" role="status">Choose an embeddable video you’re allowed to share. Viewers join automatically when the stage is in sight.</div>
+      <div id="videoHint" role="status">Choose an embeddable video you’re allowed to share. Viewers join automatically when the stage is in sight.</div></details>
     </dialog>
     <div id="bigScreen" hidden></div>
     <div id="rideBadge" hidden role="status"></div>
@@ -2156,7 +2175,6 @@
      <div class="socialHead"><h2 id="movesTitle">Emotes</h2><button id="closeMoves" aria-label="Close emotes">×</button></div>
      <div id="moves"></div><button id="endMove">Stop gesture</button>
     </dialog>
-    <audio id="danceAudio" loop preload="none" src="./dance.mp3"></audio>
     <audio loop id="bg" preload="none" src="./summer.mp3"></audio>
     <script id="installation">INSTALL_JS</script>
     <script id="launcher">LAUNCH_JS</script>

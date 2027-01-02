@@ -100,7 +100,7 @@ async function testCache(path) {
   }
   assert(waiting && claimed && current.startsWith(prefix));
   assert.deepEqual(names, new Set([current, unrelated]));
-  assert.equal(data.size, 11);
+  assert.equal(data.size, 13);
   function go(file, mode = "navigate", method = "GET", headers = {}) {
     let result;
     const request = {
@@ -117,6 +117,10 @@ async function testCache(path) {
   }
   for (const f of [
     "admin.html",
+    "radio-manager.html",
+    "songs.json?refresh=321",
+    "dance.mp3?radio=21",
+    "custom.mp3",
     "https://www.youtube.com/embed/id",
     "/elsewhere/",
     "game.js",
@@ -137,6 +141,8 @@ async function testCache(path) {
     "logo.webp",
     "summer.mp3",
     "dance.mp3",
+    "covers/dhol.svg",
+    "covers/summer.svg",
     "village.js",
   ]) {
     const res = await go(file + "?v=2027", "no-cors");
@@ -296,6 +302,7 @@ function testSolo() {
     const el = elements(),
       on = {},
       context = {
+        URL,
         navigator: { onLine: false },
         module: { exports: {} },
         location: { hash },

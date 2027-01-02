@@ -81,6 +81,20 @@ fs.writeFileSync(
     .replace("ADMIN_JS", () => admin),
 );
 
+// A standalone, browser-only draft editor. It never holds GitHub credentials.
+const manager = require("esbuild").buildSync({
+  entryPoints: ["radio-manager.js"],
+  bundle: true,
+  minify: true,
+  write: false,
+}).outputFiles[0].text;
+fs.writeFileSync(
+  "radio-manager.html",
+  fs
+    .readFileSync("radio-manager-shell.html", "utf8")
+    .replace("MANAGER_JS", () => manager),
+);
+
 // Tie offline cache invalidation to the release, including the icons.
 const worker = fs.readFileSync("worker-source.js", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
@@ -90,6 +104,8 @@ const files = [
   "lane.webp",
   "summer.mp3",
   "dance.mp3",
+  "covers/dhol.svg",
+  "covers/summer.svg",
   "manifest.webmanifest",
   "icons/apple-touch-icon.png",
   ...manifest.icons.map((icon) => icon.src),

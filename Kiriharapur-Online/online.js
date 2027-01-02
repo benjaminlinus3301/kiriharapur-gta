@@ -1,3 +1,4 @@
+import { validCommand } from "./playlist.js";
 import {
   MAIN,
   PUBLIC_ROOMS,
@@ -119,16 +120,14 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       });
     if (station && c.open)
       c.send({
-        kind: "radio",
-        body: station.body,
-        name: station.name,
+        ...station,
+        songVersion: channel.radio.version(station.body),
         elapsed: Math.max(0, (performance.now() - station.start) / 1000),
       });
   }
   function accept(kind, body) {
     if (typeof body !== "string" || body.length > 360) return "";
-    if (kind === "radio")
-      return ["summer", "dance", "off"].includes(body) ? body : "";
+    if (kind === "radio") return validCommand(body) ? body : "";
     if (kind === "video")
       return body === "off" || /^[\w-]{11}$/.test(body) ? body : "";
     return kind === "chat"
@@ -138,7 +137,33 @@ export function online(snapshot, receive, reset, notify, options = {}) {
           .slice(0, 180)
       : "";
   }
-  function relay(id, state, kind, body) {
+  // Only the host chooses the next row and advances a finished song.
+  // Guests send a control or catalogue ID, never a media URL.
+  function broadcast(action, author, name) {
+    const choice = channel?.radio?.resolve(action);
+    if (!choice) return false;
+    const packet = {
+      kind: "radio",
+      author,
+      name,
+      ...choice,
+      songVersion: channel.radio.version(choice.body),
+      revision: ++revision,
+    };
+    station =
+      choice.body === "off"
+        ? null
+        : {
+            ...packet,
+            start: performance.now() - 1000 * (choice.elapsed || 0),
+          };
+    for (const c of links.values())
+      if (c.open && players.has(c.peer)) c.send(packet);
+    deliver(packet);
+    return true;
+  }
+  let lastLookup = -Infinity;
+  function relay(id, state, kind, body, songVersion) {
     if (!state || !body) return false;
     const tag = id + ":" + kind,
       time = Date.now();
@@ -151,8 +176,34 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       return false;
     throttle.set(tag, time);
     const packet = { kind, body, author: id, name: state.name.slice(0, 16) };
-    if (kind === "radio")
-      station = body === "off" ? null : { ...packet, start: performance.now() };
+    if (kind === "radio") {
+      const newer =
+        typeof songVersion === "string" &&
+        songVersion.length <= 48 &&
+        !body.startsWith("@") &&
+        body !== "off" &&
+        channel.radio.version(body) !== songVersion;
+      if (!newer && broadcast(body, id, packet.name)) return true;
+      // A player can have a newer list than a host who's already in town.
+      if (time - lastLookup < 3000) return false;
+      lastLookup = time;
+      const p = peer,
+        ticket = revision;
+      channel.radio.refresh().then(() => {
+        const player = players.get(id);
+        if (
+          peer === p &&
+          leader &&
+          ticket === revision &&
+          player &&
+          Math.abs(player.x - 105) <= 11.5 &&
+          player.z >= 6.5 &&
+          player.z <= 25.5
+        )
+          broadcast(body, id, packet.name);
+      });
+      return true;
+    }
     if (kind === "video") {
       packet.revision = ++revision;
       selected =
@@ -171,13 +222,18 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       name: d.name.slice(0, 16),
       mine: d.author === peer.id,
     };
-    if (d.kind === "radio")
+    if (d.kind === "radio") {
+      if (body.startsWith("@")) return;
       channel?.tune?.(
         body,
         Number.isFinite(d.elapsed) ? Math.max(0, d.elapsed) : 0,
         value.name,
+        Number.isSafeInteger(d.revision) ? d.revision : 0,
+        d.shuffle === true,
+        d.back === true,
+        d.songVersion,
       );
-    else if (d.kind === "video")
+    } else if (d.kind === "video")
       channel?.suggest({
         ...value,
         revision: d.revision,
@@ -196,7 +252,11 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       return false;
     throttle.set(key, Date.now());
     if (kind !== "chat") c.send({ ...snapshot(), session: sessionId });
-    c.send({ kind, body });
+    c.send(
+      kind === "radio"
+        ? { kind, body, songVersion: channel.radio.version(body) }
+        : { kind, body },
+    );
     return true;
   });
   function status(s) {
@@ -300,6 +360,7 @@ export function online(snapshot, receive, reset, notify, options = {}) {
     }
   };
   function show() {
+    if (leader && channel?.radio?.active) channel.radio.tune("off");
     destination = null;
     ready = true;
     channel?.room(true);
@@ -348,7 +409,13 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       }
       if (d?.kind === "chat" || d?.kind === "video" || d?.kind === "radio") {
         if (leader)
-          relay(c.peer, players.get(c.peer), d.kind, accept(d.kind, d.body));
+          relay(
+            c.peer,
+            players.get(c.peer),
+            d.kind,
+            accept(d.kind, d.body),
+            d.songVersion,
+          );
         else if (c.peer === host) deliver(d);
         return;
       }
@@ -713,6 +780,10 @@ export function online(snapshot, receive, reset, notify, options = {}) {
           stopCall(c.peer);
           c.close();
         }
+    if (leader && station) {
+      const action = channel.radio.due();
+      if (action) broadcast(action, peer.id, "Town Radio");
+    }
     if (
       leader &&
       (selected || station) &&
@@ -725,6 +796,9 @@ export function online(snapshot, receive, reset, notify, options = {}) {
           station.body,
           (lastRadio - station.start) / 1000,
           station.name,
+          station.revision,
+          station.shuffle,
+          station.back,
         );
     }
     let me = { ...snapshot(), session: sessionId, voice: !!mic };

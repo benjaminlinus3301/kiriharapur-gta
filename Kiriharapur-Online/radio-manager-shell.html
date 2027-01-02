@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#122e2c">
+<title>Radio Manager · Kiriharapur Online</title>
+<link rel="icon" href="./icons/icon-192.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffcf72;--ink:#112e2c;--muted:#afc9bf;--edge:#ffffff22}
+body{margin:0;background:linear-gradient(135deg,#0f2427,#122e2c) fixed;color:#fff6df;font:500 15px/1.45 system-ui,sans-serif}
+main{width:min(960px,93vw);margin:auto;padding-bottom:58px}
+nav,.actions,.bar,.files,.row,footer,.audio{display:flex;align-items:center;gap:10px}
+nav,footer,.bar{justify-content:space-between}
+nav{padding:22px 0}
+nav b{font:italic 800 24px Georgia;color:var(--gold)}
+a{color:var(--gold);text-underline-offset:4px}
+nav a{text-decoration:none;font-size:14px;color:#dbe9de}
+header{isolation:isolate;position:relative;background:#21574e;border:1px solid var(--edge);padding:32px;border-radius:24px;overflow:hidden}
+header svg{position:absolute;bottom:0;right:0;width:43%;z-index:-1}
+h1,h2,p{margin:0}
+h1{font:italic bold clamp(35px,6vw,57px)/1.2 Georgia,serif;letter-spacing:-.03em;margin:6px 0 9px}
+header p{font-size:15px;max-width:57%;color:#e0efe8}
+header b{font-size:11px;letter-spacing:.2em;color:#ffdb90}
+.bar{margin:27px 0 14px;flex-wrap:wrap}
+h2{font-size:20px;letter-spacing:-.03em}
+#count{color:var(--muted);font-size:14px;font-weight:500;margin-left:6px}
+button,.pick{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#ffffff09;min-height:40px;padding:10px 14px;border-radius:10px;color:#fff3d9;font:650 14px system-ui;cursor:pointer;border:1px solid var(--edge)}
+button:disabled{opacity:.38;cursor:default}
+.pick{position:relative;overflow:hidden}
+.pick input{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0}
+button:focus-visible,.pick:focus-within,input:focus-visible,a:focus-visible{outline:3px solid #95eed5;outline-offset:2px}
+.pick:hover,button:enabled:hover{background:#ffffff1d}
+#export{background:var(--gold);color:var(--ink)}
+#export:hover{background:#ffe0a7}
+#add{background:#216554}
+#tracks{display:grid;gap:10px}
+.row{background:#ffffff08;border:1px solid var(--edge);padding:14px;border-radius:16px;gap:15px}
+.row.playing{border-color:var(--gold);background:#2a4742}
+.art{width:82px;aspect-ratio:1;border-radius:11px;flex:none;padding:0;background:radial-gradient(circle,#fed77f 0 9%,#973c29 10% 24%,#142128 25% 59%,#34574f 60%)}
+.art img{width:100%;height:100%;object-fit:cover}
+.art span{position:absolute;bottom:0;width:100%;background:#082723dd;font-size:11px;padding:4px}
+.fields{display:grid;flex:1;min-width:0;gap:8px 10px;grid-template-columns:1.3fr 1fr}
+.fields label{font:600 12px system-ui;color:var(--muted);min-width:0}
+input[type=text]{width:100%;font:550 16px system-ui;border:1px solid var(--edge);padding:9px;background:#0c2828aa;color:white;margin-top:5px;border-radius:8px}
+.files{grid-column:1/-1;font-size:12px;flex-wrap:wrap;color:var(--muted);gap:4px 12px;overflow-wrap:anywhere}
+.files button{font-size:12px;min-height:20px;background:none;padding:0;border:0;color:var(--gold)}
+.tools{display:flex;gap:5px}
+.tools button{padding:8px;min-width:37px;font-size:18px}
+.tools .listen{color:var(--gold);font-size:14px}
+.tools .remove{color:#ffc0ac}
+#status{font-size:14px;color:#c4e9d7;margin:13px 0}
+#status.error{color:#ffbf99}
+.audio{flex-wrap:wrap;border-top:1px solid var(--edge);margin-top:20px;padding-top:16px}
+audio{height:40px;width:min(380px,100%)}
+#previewTitle{color:var(--muted);overflow-wrap:anywhere}
+aside{margin-top:24px;padding:23px 26px;background:#0c202355;border-radius:18px;border:1px solid var(--edge)}
+aside ol{color:#d2e4dd;line-height:1.7;margin-bottom:0;padding-left:21px}
+aside p{font-size:14px;color:var(--muted);overflow-wrap:anywhere;margin-top:12px}
+code{color:#ffe19b}
+footer{margin-top:18px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:740px){
+ header{padding:22px}header svg{opacity:.6;right:-7%}header p{max-width:72%;font-size:14px}h1{font-size:38px}
+ .bar{gap:12px}.row{display:grid;grid-template-columns:72px 1fr;align-items:start;gap:10px;padding:12px}
+ .art{width:72px}.tools{grid-column:1/-1;justify-content:end}.tools .listen{margin-right:auto}
+ .fields{grid-template-columns:1fr}.actions{width:100%;flex-wrap:wrap;gap:7px}.actions>*{flex:auto;font-size:13px;padding:10px 7px}
+ aside{padding:18px}.tools button{min-width:44px}
+}
+@media(max-width:500px){header p{max-width:100%}header{padding-bottom:95px}header svg{width:260px;right:-15px;bottom:-46px;opacity:.88}nav b{font-size:21px}}
+</style>
+</head><body><main>
+<nav><b>Kiriharapur Online</b><a href="./">Back to game ↗</a></nav>
+<header><b>PARTY SQUARE &nbsp; / &nbsp; TOWN RADIO</b>
+<h1>Radio Manager</h1>
+<p>Pick your songs, edit the covers and set the running order. Changes stay on this device until you upload the files to GitHub.</p>
+<svg aria-hidden="true" viewBox="0 0 420 220">
+<circle cx="289" cy="145" r="114" fill="#ffbf60"/>
+<path d="M0 220Q190 94 420 131V220" fill="#719456"/><path d="M2 220Q176 126 420 192V220" fill="#b6b958"/>
+<path d="M56 220Q301 162 420 154V220" fill="#377059"/>
+<path d="M144 106 277 16" stroke="#ffe6af" stroke-width="5" stroke-linecap="round"/><circle cx="277" cy="16" r="5" fill="#ffab48"/>
+<g transform="rotate(-6 210 136)">
+<rect x="135" y="68" width="152" height="92" rx="15" stroke="#142d35" stroke-width="10" fill="none"/>
+<rect x="110" y="92" width="216" height="131" rx="18" fill="#6d3c2e"/>
+<rect x="99" y="90" width="212" height="130" rx="18" fill="#ed734b"/>
+<circle cx="164" cy="155" r="51" fill="#ffc86a"/><circle cx="164" cy="155" r="44" fill="#162e33"/>
+<path d="M137 130h54m-60 11h66m-71 12h76m-75 12h74m-70 12h66m-56 11h46" stroke="#496368" stroke-width="5" stroke-linecap="round"/>
+<rect x="227" y="113" width="70" height="30" rx="5" fill="#ffefbe"/>
+<path d="M235 117v10m9-10v5m9-5v10m9-10v5m9-5v10m9-10v5m9-5v10" stroke="#253943" stroke-width="3"/>
+<path d="M270 116v24" stroke="#c43431" stroke-width="3"/>
+<circle cx="244" cy="177" r="16" fill="#173638"/><circle cx="281" cy="177" r="16" fill="#173638"/>
+<path d="M244 177l6-9m31 9-6-9" stroke="#ffdb86" stroke-width="3"/>
+</g><path d="M339 72q20 17 0 34m14-47q31 30 0 59m15-71q40 39 0 84" fill="none" stroke="#fff2c6" stroke-width="6" stroke-linecap="round"/></svg></header>
+<div class="bar"><h2>Playlist <span id="count"></span></h2>
+<div class="actions">
+<label class="pick">Import JSON<input id="import" type="file" accept=".json,application/json"></label>
+<label class="pick" id="add">＋ Add MP3<input id="files" multiple type="file" accept=".mp3,audio/mpeg"></label>
+<button id="export" disabled>↓ Save songs.json</button>
+</div></div>
+<p role="status" id="status">Loading your published playlist…</p>
+<div id="tracks"></div>
+<div class="audio" id="player" hidden><audio controls id="preview" preload="none"></audio><span id="previewTitle"></span></div>
+<aside><h2>Put your playlist on air</h2>
+<ol><li>Add MP3 files you have permission to share. Click a cover to change it. Use ↑ and ↓ to reorder songs.</li>
+<li>Save <code>songs.json</code>. Upload it together with the new MP3s and cover images to the <a href="https://github.com/benjaminlinus3301/kiriharapur-gta/upload/main" target="_blank" rel="noopener">GitHub folder beside index.html ↗</a>. Keep the filenames exactly as shown and commit the changes.</li>
+<li>After GitHub Pages finishes deploying, open <strong>Party Square → Screen → Refresh</strong>. Select a track to play it across your room.</li></ol>
+<p id="uploads"></p></aside>
+<footer><span>Only people with repository access can publish.</span><a href="./songs.json" id="jsonLink" target="_blank" rel="noopener">View published songs.json ↗</a></footer>
+</main><script>MANAGER_JS</script></body></html>

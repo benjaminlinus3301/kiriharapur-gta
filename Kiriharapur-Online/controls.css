@@ -307,7 +307,6 @@ dialog .send,
   color: #ffe6ae;
   font-weight: 800;
 }
-.radioDesk div,
 #moves {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
@@ -320,12 +319,10 @@ dialog .send,
   margin: 0;
   width: auto;
 }
-.radioDesk button:first-child,
 #moves button:first-child {
   background: #ffcb65;
   color: #1b3034;
 }
-.radioDesk p,
 #suggestion {
   font-size: 14px;
   margin: 0;
@@ -363,28 +360,6 @@ body.touch #breakTools {
   gap: 4px;
 }
 @media (max-height: 490px) {
-  #cinema[open] {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 94vw;
-    gap: 9px 14px;
-    padding: 12px;
-    align-items: start;
-  }
-  #cinema .socialHead {
-    grid-column: span 2;
-  }
-  .radioDesk {
-    grid-row: 2/6;
-    grid-column: 1;
-    padding: 10px;
-  }
-  .radioDesk > div {
-    grid-template-columns: 1fr 1fr;
-  }
-  .radioDesk button:last-child {
-    grid-column: span 2;
-  }
   #cinema button,
   #moves button {
     padding: 6px;
@@ -394,8 +369,7 @@ body.touch #breakTools {
   #cinema .socialHead button {
     font-size: 21px;
   }
-  .radioDesk p,
-  #suggestion {
+    #suggestion {
     font-size: 12px;
   }
   #gestures {
@@ -413,9 +387,7 @@ body.touch #breakTools {
   #videoForm {
     flex-wrap: wrap;
   }
-  .radioDesk button {
-    padding: 6px;
-  }
+
 }
 
 #villageLogo {
@@ -746,3 +718,57 @@ body.fishing #act {min-width:108px}
  #fest:has(#podium:not([hidden])) #eventList svg, #fest:has(#roomSprint:not([hidden])) #eventList svg {display:none}
  #fest:has(#podium:not([hidden])) #eventList button, #fest:has(#roomSprint:not([hidden])) #eventList button {padding-top:8px}
 }
+
+/* The radio is split across the landscape screen, including rotated phones. */
+#cinema[open]{width:min(760px,96vw);max-height:94dvh;padding:18px}
+#radioGrid{display:grid;grid-template-columns:1.04fr 1fr;gap:14px;align-items:stretch}
+.radioDesk,.playlist{min-width:0}
+.radioDesk{display:flex;flex-direction:column;justify-content:center;gap:15px;background:radial-gradient(ellipse at top left,#326963,#153d40)}
+.radioFace,.radioControls,.radioListHead,.radioMeter,#songList button,#radioRefresh,#radioPlay{display:flex;align-items:center;gap:11px}
+.miniSleeve{position:relative;display:grid;place-items:center;flex:none;width:44px;aspect-ratio:1;border-radius:9px;overflow:hidden;background:radial-gradient(circle,#ffe6a0 6%,#965228 7% 21%,#233838 22% 60%,#4e7972 61% 64%,#192d34 65%);box-shadow:0 4px 13px #021d2455}
+.radioFace .miniSleeve{width:clamp(66px,12vw,92px);border-radius:13px}
+.miniSleeve img{position:absolute;width:100%;height:100%;object-fit:cover}
+.radioMeta{min-width:0;flex:1;display:grid;gap:3px}
+.radioMeta>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radioMeta strong{font-size:15px;line-height:1.3}
+.radioFace strong{font-size:clamp(18px,2.4vw,23px)}
+.radioMeta span,#songCount,#radioNotice,.radioMeter{font:500 12px system-ui;color:#b7d7d1}
+#onAir{font:800 10px system-ui;letter-spacing:2px;color:#ffdc88}
+.radioMeter{font-size:11px;font-variant-numeric:tabular-nums}
+.radioMeter span{flex:1;background:#ffffff30;border-radius:8px;overflow:hidden}
+#radioFill{display:block;height:4px;background:#ffd675}
+.radioControls{justify-content:space-between;gap:4px}
+#cinema svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
+#cinema .radioControls button{border-radius:50px;min-width:42px;min-height:42px;padding:9px}
+#cinema #radioPlay{background:#ffd17a;color:#153437;justify-content:center;gap:5px;flex:1;max-width:118px;font-weight:800}
+#radioPlay:not(.broadcast) rect,#radioPlay.broadcast path{display:none}
+#radioPlay svg{fill:currentColor}
+#radioShuffle[aria-pressed=true]{color:#123838;background:#8ce8bf}
+.playlist{display:flex;flex-direction:column;gap:6px;max-height:245px}
+#radioRefresh{margin-left:auto!important;gap:5px;border-radius:9px;color:#d5e7e0;font-size:12px;background:#ffffff0f;padding:7px 9px}
+#radioRefresh svg{width:16px}
+#cinema #songSearch{color:#fef3d7;background:#091c25;border:1px solid #dfefe53d;border-radius:10px;font:14px system-ui;padding:8px 10px;width:100%;min-width:0;flex:none}
+#songSearch::placeholder{color:#a6c5c4}
+#songList{overflow:auto;scrollbar-color:#658d85 transparent;scrollbar-width:thin;touch-action:pan-y;min-height:74px}
+#cinema #songList button{width:100%;padding:8px;text-align:left;margin-bottom:4px;border-radius:11px;background:#ffffff09}
+#cinema #songList button:is(:hover,:focus-visible,[aria-current=true]){box-shadow:inset 0 0 0 1px #f7cb6b88;background:#4f735536}
+.rowPlay{color:#ffda8e;font-size:12px}
+#videoSection{border-top:1px solid #ffffff2e;padding-top:9px}
+#videoSection summary{color:#fce2ae;cursor:pointer;list-style-position:inside}
+#videoSection[open]>*{margin-bottom:6px}
+.stageHeader:has(#stopVideo[hidden]+#endVideo[hidden]){display:none}
+@media(max-height:495px),(max-width:700px){
+ #cinema[open]{gap:6px;padding:10px 14px;max-height:96dvh}
+ #cinema h2{font-size:23px}
+ .radioDesk{gap:10px;padding:9px}
+ .radioFace .miniSleeve{width:60px}
+ .playlist{max-height:clamp(150px,44dvh,202px);gap:3px}
+ #cinema #songList button{padding:5px}
+ .miniSleeve{width:36px}
+ .radioMeta strong{font-size:14px}
+ #radioGrid{gap:9px}
+ #cinema .radioControls button{padding:7px;min-width:36px;min-height:36px}
+ .radioListHead{gap:6px;font-size:13px}
+ #radioNotice,#songCount{font-size:11px}
+}
+@media(max-width:510px){#radioGrid{grid-template-columns:1fr}}

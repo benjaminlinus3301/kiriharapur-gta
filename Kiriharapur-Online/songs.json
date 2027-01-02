@@ -1,0 +1,16 @@
+[
+  {
+    "id": "dance",
+    "title": "Dhol Night",
+    "artist": "Kiriharapur Online",
+    "file": "dance.mp3",
+    "cover": "covers/dhol.svg"
+  },
+  {
+    "id": "summer",
+    "title": "Summer Lane",
+    "artist": "Kiriharapur Online",
+    "file": "summer.mp3",
+    "cover": "covers/summer.svg"
+  }
+]

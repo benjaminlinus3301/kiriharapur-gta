@@ -108,6 +108,9 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== base.origin) return;
+  // An editor replacement of a bundled song or cover gets a versioned
+  // URL. Never serve the original asset for that replacement.
+  if (url.searchParams.has("radio")) return;
   url.search = "";
   url.hash = "";
   if (request.headers.has("range") && !url.pathname.endsWith(".mp3")) return;

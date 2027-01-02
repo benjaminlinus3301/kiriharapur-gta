@@ -1,4 +1,5 @@
 import * as T from "three";
+import { townRadio } from "./radio.js";
 import { width, height } from "./display.js";
 // A link is never loaded on another player's behalf. Only an 11-character
 // selection travels over the room channel and the viewer starts playback.
@@ -44,8 +45,6 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
     current,
     selection,
     muted = false,
-    track = null,
-    offset = 0,
     connected = false;
   function open(dialog) {
     clear();
@@ -169,7 +168,7 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
       $("chatBtn").classList.remove("unread");
       suggest(null);
       leaveScreen();
-      if (track) tune("off", 0, "");
+      if (radio.active) radio.tune("off");
     }
   }
   function openChat() {
@@ -194,67 +193,37 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
         : "Join a public server or custom room to send a message.";
     input.focus?.();
   };
-  const homeSong = bg.src;
-  const names = { summer: "Summer Lane", dance: "Dhol Night" };
-  function align() {
-    if (!track || !Number.isFinite(bg.duration) || !bg.duration) return;
-    const seconds = ((performance.now() - offset) / 1000) % bg.duration;
-    if (Math.abs(seconds - bg.currentTime) > 0.36)
-      bg.currentTime = Math.max(0, seconds);
-  }
-  bg.onloadedmetadata = align;
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) align();
+  const radio = townRadio({
+    bg,
+    play,
+    notify,
+    watching: () => !!current,
+    muted: () => muted,
+    online: () => connected,
+    request: (action) => send?.("radio", action),
+    leaveVideo(action) {
+      if (selection) skip = true;
+      leaveScreen(false);
+      if (action !== "off") {
+        muted = false;
+        if (connected && radio.active && bg.paused) play();
+      }
+    },
   });
-  function tune(id, elapsed, name) {
-    const song = names[id] ? id : null;
-    offset = performance.now() - 1000 * elapsed;
-    if (track === song) {
-      align();
-      return;
-    }
-    track = song;
-    $("onAir").textContent = track
-      ? "ON AIR   •   " + names[track]
-      : "TOWN RADIO";
-    if (track)
-      notify(
-        (name ? name + "  •  " : "") + "♫ " + names[track] + " · Town radio",
-      );
-    bg.src = song === "dance" ? $("danceAudio").src : homeSong;
-    if (!muted && !current && song) play();
-    if (!song) bg.pause();
-    align();
-  }
   function toggle() {
     if (current) skip = true;
     muted = !bg.paused;
     if (muted) bg.pause();
     else {
       leaveScreen(false);
-      align();
+      radio.align();
       play();
     }
   }
-  function select(id) {
-    if (selection) skip = true;
-    leaveScreen(false);
-    if (connected && !send("radio", id)) {
-      hint.textContent = "Please wait a moment before switching songs.";
-      return;
-    }
-    if (!connected) tune(id, 0, "");
-    if (id !== "off") {
-      muted = false;
-      play();
-    }
-    cinema.close();
-  }
-  $("danceSong").onclick = () => select("dance");
-  $("summerSong").onclick = () => select("summer");
-  $("radioOff").onclick = () => select("off");
   function showScreen() {
     open(cinema);
+    radio.show();
+    if (selection) $("videoSection").open = true;
     hint.textContent =
       "Videos join automatically when the screen is in view. Tap the player for sound or if autoplay is blocked.";
   }
@@ -270,7 +239,7 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
     playing = false;
     lastSeek = 0;
     if (resume && !muted) {
-      align();
+      radio.align();
       play();
     }
   }
@@ -423,7 +392,7 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
       return !!current;
     },
     get track() {
-      return names[track];
+      return radio.track;
     },
     showScreen,
     get busy() {
@@ -432,7 +401,8 @@ export function social({ clear, bg, play, quiet, notify, faceScreen }) {
     channel: {
       bind: (fn) => (send = fn),
       room,
-      tune,
+      radio,
+      tune: radio.tune,
       message,
       suggest,
     },
