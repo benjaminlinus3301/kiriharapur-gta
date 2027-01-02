@@ -83,12 +83,6 @@ Direct WebRTC peers may learn each other's IP addresses. Only share codes with t
 
 A driver can take three passengers in a car or one on a bicycle. Stop and have friends walk close and use E or Join ride. The host assigns seats in order and checks that boarding is local. Drag to look around, use Exit to get off or travel from the map. A driver leaving, switching vehicles or losing connection ends the ride. Cars use simplified cabin models for occupants. Passenger name tags follow their driver.
 
-## Admin control room
-
-Go to admin.html on your HTTPS game site or open Admin control room in the lobby. Select the owner key file. Keep that private JSON file offline and outside version control. The page loads the key locally into memory. Only the verification key belongs in owner.js. Lock the dashboard when done.
-
-The panel checks all four public rooms, including full rooms. Find a custom room by entering its invitation code. A reachable host reports current display names, the session label and activity. Select a destination and Move, or Remove to end that session. Confirm the action. Removing a player does not ban them. Transferred players reconnect with their mic off. Unavailable or full targets trigger an attempt to return. Moving a public host causes a brief host election. Closing a custom host ends its room. These are live peer-hosted sessions with no account database, offline history or dedicated enforcement server. Unreachable hosts and clients running older or modified builds may not participate.
-
 ## Controls and activities
 
 - W and S move, A and D steer, drag to look. Shift runs, Space jumps, F punches, E interacts, M opens the map and N changes the host clock. Touch controls are on screen.
