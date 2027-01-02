@@ -1,13 +1,30 @@
 const fs = require("fs");
+const search = require("./search.cjs");
 const js = require("esbuild").buildSync({
   entryPoints: ["game.js"],
   write: false,
   bundle: true,
   minify: true,
 }).outputFiles[0].text;
+const launch = require("esbuild").buildSync({
+  entryPoints: ["launch.js"],
+  write: false,
+  bundle: true,
+  minify: true,
+}).outputFiles[0].text;
+const worldVersion = require("node:crypto")
+  .createHash("sha256")
+  .update(js)
+  .digest("hex")
+  .slice(0, 12);
+fs.writeFileSync("village.js", js);
 // Build the sideways sheet from the same rules, including all breakpoints.
 const template = fs
   .readFileSync("shell.html", "utf8")
+  .replace(
+    '<meta name="robots" content="noindex" id="sourceOnly" />',
+    () => search.head,
+  )
   .replace("/* EXTRAS */", () => fs.readFileSync("controls.css", "utf8"));
 const css = template.split('<style id="layout">')[1].split("</style>")[0];
 const swapped = {
@@ -44,13 +61,11 @@ const html = template
       extra +
       "</style>",
   )
-  .replace("VILLAGE_LOGO", () => fs.readFileSync("logo.webp", "base64"))
-  .replaceAll("LANE_IMAGE", () => fs.readFileSync("lane.webp", "base64"))
-  .replace("DANCE_TRACK", () => fs.readFileSync("dance.mp3", "base64"))
-  .replace("AUDIO", () => fs.readFileSync("summer.mp3", "base64"))
+  .replace("WORLD_VERSION", worldVersion)
   .replace("INSTALL_JS", () => fs.readFileSync("install.js", "utf8"))
-  .replace("GAME_JS", () => js);
+  .replace("LAUNCH_JS", () => launch);
 fs.writeFileSync("index.html", html);
+fs.writeFileSync("sitemap.xml", search.sitemap);
 
 const admin = require("esbuild").buildSync({
   entryPoints: ["admin.js"],
@@ -70,6 +85,11 @@ fs.writeFileSync(
 const worker = fs.readFileSync("worker-source.js", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
 const files = [
+  "village.js",
+  "logo.webp",
+  "lane.webp",
+  "summer.mp3",
+  "dance.mp3",
   "manifest.webmanifest",
   "icons/apple-touch-icon.png",
   ...manifest.icons.map((icon) => icon.src),

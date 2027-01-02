@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#133834" />
+    <title>Open Kiriharapur Online in Lite mode</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        padding: 22px;
+        display: grid;
+        place-items: center;
+        font: 500 16px/1.45 system-ui;
+        color: #fff2cf;
+        background:
+          linear-gradient(#0628269e, #092725ea),
+          #133834 url("./lane.webp") center/cover;
+      }
+      main {
+        width: min(100%, 430px);
+        padding: 24px;
+        text-align: center;
+        background: #10302fe8;
+        border: 1px solid #ffd98244;
+        border-radius: 22px;
+      }
+      img {
+        width: min(230px, 70%);
+        height: auto;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 10px 0 0;
+      }
+      p {
+        margin: 8px auto 18px;
+      }
+      a {
+        display: inline-block;
+        padding: 12px 22px;
+        border-radius: 14px;
+        background: #ffca61;
+        color: #0e2928;
+        text-decoration: none;
+        font-weight: 750;
+      }
+      @media (max-height: 400px) {
+        img {
+          width: 140px;
+        }
+        body {
+          padding: 10px;
+        }
+        main {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img
+        src="./logo.webp"
+        width="980"
+        height="490"
+        alt="Kiriharapur Online"
+      />
+      <h1 id="title">Updating your game…</h1>
+      <p id="result" role="status">
+        Stay online while the village downloads. Your character settings will
+        stay on this device.
+      </p>
+      <a href="./?lite=1">Open in Lite mode</a>
+    </main>
+    <script>
+      // A separate URL bypasses the previous version's startup navigation handler.
+      const title = document.getElementById("title");
+      const result = document.getElementById("result");
+      async function restore() {
+        const reg = await navigator.serviceWorker.register("./sw.js", {
+          scope: "./",
+          updateViaCache: "none",
+        });
+        if (!reg.installing && !reg.waiting) await reg.update();
+        const next = reg.installing || reg.waiting || reg.active;
+        if (!next) throw new Error("No worker");
+        await new Promise((resolve, reject) => {
+          const check = () => {
+            if (next.state === "activated") resolve();
+            if (next.state === "redundant") reject();
+          };
+          next.addEventListener("statechange", check);
+          check();
+        });
+        const channel = new MessageChannel();
+        await new Promise((resolve, reject) => {
+          channel.port1.onmessage = (e) =>
+            e.data === "ready" ? resolve() : reject();
+          next.postMessage("restore-village", [channel.port2]);
+        });
+        channel.port1.close();
+      }
+      Promise.race([
+        restore(),
+        new Promise((_, reject) => setTimeout(reject, 30000)),
+      ])
+        .then(() => {
+          title.textContent = "Ready to play";
+          result.textContent =
+            "Open the village below. You can also close the old app and launch it again from your home screen.";
+        })
+        .catch(() => {
+          title.textContent = "Try Lite mode online";
+          result.textContent =
+            "The offline copy could not be confirmed. Check your connection and free space, then reopen this page in Chrome.";
+        });
+    </script>
+  </body>
+</html>

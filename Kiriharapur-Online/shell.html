@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="robots" content="noindex" id="sourceOnly" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
@@ -10,16 +11,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Kiriharapur" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Kiriharapur Online • Warsu's Summer</title>
-    <meta
-      name="description"
-      content="Roam Kiriharapur with friends, from Banyan Field to the village bazaar."
-    />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
     />
-    <style>:root{--cover-photo:url("data:image/webp;base64,LANE_IMAGE")}</style>
+    <link id="worldPreload" rel="preload" href="./village.js?v=WORLD_VERSION" as="script" />
+    <style>:root{--cover-photo:url("./lane.webp")}</style>
     <style id="layout">
       * {
         box-sizing: border-box;
@@ -74,7 +71,7 @@
         text-shadow: 0 2px 10px #14262680;
         pointer-events: none;
       }
-      h1 {
+      .villageTitle {
         font: italic 900 clamp(32px, 3.8vw, 56px)/1 Georgia;
         letter-spacing: -1.8px;
         margin: 4px 0;
@@ -870,7 +867,7 @@
         padding: 10px 12px;
         font-size: 13px;
       }
-      .touch h1 {
+      .touch .villageTitle {
         font-size: 33px;
       }
       .touch #goal {
@@ -933,7 +930,7 @@
         touch-action: manipulation;
       }
       @media (max-width: 1000px) {
-        .touch h1 {
+        .touch .villageTitle {
           font-size: 27px;
         }
         .touch small {
@@ -1257,8 +1254,6 @@
           0 0.065em #25251c88;
         margin: 0.01em 0 0.06em -0.045em;
       }
-      .over,
-      .villageLine,
       .nameLabel,
       #welcomeInfo {
         display: flex;
@@ -1267,25 +1262,6 @@
         text-transform: uppercase;
         font: bold clamp(12px, 1.1vw, 17px)/1.4 system-ui;
         letter-spacing: 0.19em;
-      }
-      .over {
-        color: #ffcb63;
-        letter-spacing: 0.25em;
-      }
-      .villageLine {
-        color: #ffe0a0;
-        letter-spacing: 0.24em;
-      }
-      .villageLine span {
-        font-size: 1.32em;
-        letter-spacing: 0.038em;
-      }
-      .villageLine i {
-        display: block;
-        height: 1px;
-        background: currentColor;
-        width: 44px;
-        opacity: 0.8;
       }
       #config {
         width: min(395px, 43vw);
@@ -1457,11 +1433,6 @@
         #brand h1 {
           font-size: min(15vw, 10vh);
         }
-        .over,
-        .villageLine {
-          justify-content: center;
-          font-size: 11px;
-        }
         #config {
           width: min(93vw, 430px);
           gap: 8px;
@@ -1515,9 +1486,7 @@
           font-size: 14px;
         }
         #welcomeInfo,
-        .nameLabel,
-        .over,
-        .villageLine {
+        .nameLabel {
           font-size: 10px;
         }
         .editing #config {
@@ -1811,35 +1780,25 @@
     </style>
     <!--ROTATED_STYLE-->
   </head>
-  <body class="opening">
-    <div id="welcome">
+  <body class="opening starting">
+    <main id="welcome">
       <div id="cover">
         <div id="brand">
-          <div class="over">
-            <svg viewBox="0 0 44 30" width="40" height="27" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M9 24a13 13 0 0 1 26 0ZM1 26h42v2H1z"
-              />
-              <path
-                stroke="currentColor"
-                stroke-width="2.6"
-                stroke-linecap="round"
-                d="M22 2v5M6 8l4 4M38 8l-4 4M2 19l4 1M42 19l-4 1M13 4l2 4M31 4l-2 4"
-              />
-            </svg>
-            Warsu’s Summer
-          </div>
-          <h1><img id="villageLogo" src="data:image/webp;base64,VILLAGE_LOGO" alt="Kiriharapur Online"></h1>
-          <div class="villageLine">
-            <span lang="hi">किरिहरापुर</span> <i></i> Online
-          </div>
+          <h1><img id="villageLogo" width="980" height="490" src="./logo.webp" alt="Kiriharapur Online"></h1>
+          <details id="aboutGame">
+            <summary>A 3D open-world village game</summary>
+            <div>
+              <p>Warsu built Kiriharapur Online around his home village. Cycle past DPS Kiriharapur, cross the bridge to Gayatri Temple or take the lane behind Warsu’s house to Sayed Baba Dargah.</p>
+              <p>Play free in your browser. Explore solo or invite friends to a multiplayer room for up to eight players. Meet at Party Square for a dance when the sun goes down.</p>
+              <p lang="hi">किरिहरापुर की गलियों में साइकिल चलाइए, बरगद के नीचे गोलू से मिलिए और गाँव वालों की हिंदी और भोजपुरी में बातें सुनिए।</p>
+            </div>
+          </details>
         </div>
         <div id="config">
           <div id="looksTitle" hidden>My character</div>
           <label class="nameLabel" for="nick">Player name</label>
           <input
-            id="nick"
+            id="nick" disabled
             autocomplete="off"
             maxlength="16"
             value="Warsu"
@@ -1851,7 +1810,7 @@
             <button id="randomLook">Shuffle outfit</button>
           </div>
           <div class="playRow">
-            <button id="startGame">
+            <button id="startGame" disabled>
               <svg
                 viewBox="0 0 24 24"
                 width="20"
@@ -1864,7 +1823,7 @@
                 /></svg
               ><span id="playLabel">Play</span>
             </button>
-            <button id="customize">
+            <button id="customize" disabled>
               <svg
                 viewBox="0 0 24 24"
                 width="20"
@@ -1881,7 +1840,8 @@
               ><span id="editLabel">Customize</span>
             </button>
           </div>
-          <div id="welcomeInfo">Public village · 8 per room · Voice off</div>
+          <div id="welcomeInfo" role="status">Loading the village…</div>
+          <noscript>Turn on JavaScript in your browser to play.</noscript>
           <a
             id="contact"
             href="https://www.instagram.com/cyber_warsu/"
@@ -1924,12 +1884,20 @@
         <button id="nativeInstall" type="button" hidden>Install Game</button>
         <p class="offlineNote">After “Solo ready offline” appears, you can explore the village offline. Multiplayer, chat and YouTube need internet.</p>
       </dialog>
+      <dialog id="launchHelp" aria-labelledby="launchTitle">
+        <h2 id="launchTitle">Let’s get back to Kiriharapur</h2>
+        <p id="launchReason" role="alert"></p>
+        <div class="playRow">
+          <button id="retryLaunch" type="button">Retry</button>
+          <button id="lighterLaunch" type="button">Try Lite</button>
+        </div>
+      </dialog>
       <div id="turnLook" aria-label="Drag to turn character"></div>
-    </div>
+    </main>
 
     <header>
       <small>WARSU'S SUMMER</small>
-      <h1>Kiriharapur</h1>
+      <div class="villageTitle">Kiriharapur</div>
     </header>
     <nav>
       <button id="clock" title="Change time"></button
@@ -2117,11 +2085,9 @@
      <div class="socialHead"><h2 id="movesTitle">Emotes</h2><button id="closeMoves" aria-label="Close emotes">×</button></div>
      <div id="moves"></div><button id="endMove">Stop gesture</button>
     </dialog>
-    <audio id="danceAudio" loop preload="auto" src="data:audio/mpeg;base64,DANCE_TRACK"></audio>
-    <audio loop id="bg" src="data:audio/mpeg;base64,AUDIO"></audio>
+    <audio id="danceAudio" loop preload="none" src="./dance.mp3"></audio>
+    <audio loop id="bg" preload="none" src="./summer.mp3"></audio>
     <script id="installation">INSTALL_JS</script>
-    <script>
-      GAME_JS;
-    </script>
+    <script id="launcher">LAUNCH_JS</script>
   </body>
 </html>

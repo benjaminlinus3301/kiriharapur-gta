@@ -39,12 +39,16 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { villageAir } from "./atmosphere.js";
 import { district, destinations } from "./district.js";
 const trees = [];
-let hd = true;
+let hd = !globalThis.villageLaunch?.lite;
 import * as T from "three";
 const $ = (id) => document.getElementById(id),
   scene = new T.Scene(),
   camera = new T.PerspectiveCamera(60, 1, 0.08, 350),
-  renderer = new T.WebGLRenderer({ alpha: true, antialias: innerWidth > 700 });
+  renderer = new T.WebGLRenderer({
+    alpha: true,
+    antialias: hd && !touchMode() && innerWidth > 700,
+    powerPreference: hd ? "default" : "low-power",
+  });
 const canvas = renderer.domElement;
 canvas.id = "world";
 document.body.append(canvas);
@@ -87,7 +91,8 @@ scene.fog = new T.FogExp2(0xffe3b7, 0.013);
 let sun = new T.DirectionalLight(0xffe2b0, 2.3),
   ambient = new T.HemisphereLight(0xfffaff, 0xf0bf9a, 1.7);
 scene.add(sun, sun.target, ambient);
-renderer.shadowMap.enabled = true;
+$("quality").textContent = hd ? "HD" : "Lite";
+renderer.shadowMap.enabled = hd;
 renderer.shadowMap.type = T.PCFShadowMap;
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
@@ -2389,7 +2394,7 @@ const profile = setupProfile({
   clear: clearControls,
   quiet: () => fx.update(0, false, 0, variant),
 });
-let last = 0;
+let last = 0, firstPaint = true;
 function frame(now) {
   let dt = Math.min(0.07, (now - last) / 1000);
   last = now;
@@ -2397,6 +2402,10 @@ function frame(now) {
   if (profile.active) {
     socialUI.leaveScreen();
     profile.draw(dt);
+    if (firstPaint) {
+      firstPaint = false;
+      globalThis.villageLaunch?.ready();
+    }
     return;
   }
   if (garage.open) {

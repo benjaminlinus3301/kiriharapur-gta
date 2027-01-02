@@ -4,6 +4,9 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const read = (f) => fs.readFileSync(f, "utf8");
 const page = read("index.html");
+assert(Buffer.byteLength(page) < 160000, "Keep startup small");
+assert(page.includes('id="worldPreload"') && page.includes('id="launcher"'));
+assert(!page.includes("base64,") && !page.includes("WORLD_VERSION"));
 const app = JSON.parse(read("manifest.webmanifest"));
 const script = page.match(/<script id="installation">([\s\S]*?)<\/script>/)[1];
 assert.equal(script, read("install.js"));
@@ -38,7 +41,11 @@ async function testCache(path) {
   const names = new Set([prefix + "old", unrelated]);
   const data = new Map(),
     on = {};
-  let waiting, claimed, current, network;
+  let waiting,
+    claimed,
+    current,
+    network,
+    requests = 0;
   const cache = {
     async addAll(reqs) {
       for (const req of reqs) {
@@ -58,6 +65,8 @@ async function testCache(path) {
   vm.runInNewContext(read("sw.js"), {
     URL,
     Request,
+    Response,
+    AbortSignal,
     self: {
       registration: { scope },
       addEventListener: (k, f) => (on[k] = f),
@@ -78,6 +87,7 @@ async function testCache(path) {
       },
     },
     async fetch() {
+      requests++;
       if (!network) throw new Error("Offline");
       return network.clone();
     },
@@ -90,12 +100,12 @@ async function testCache(path) {
   }
   assert(waiting && claimed && current.startsWith(prefix));
   assert.deepEqual(names, new Set([current, unrelated]));
-  assert.equal(data.size, 6);
-  function go(file, mode = "navigate", method = "GET") {
+  assert.equal(data.size, 11);
+  function go(file, mode = "navigate", method = "GET", headers = {}) {
     let result;
     const request = {
       url: new URL(file, scope).href,
-      headers: new Headers(),
+      headers: new Headers(headers),
       method,
       mode,
     };
@@ -122,15 +132,65 @@ async function testCache(path) {
       (await (await go(icon.src, "no-cors")).arrayBuffer()).byteLength,
       fs.statSync(icon.src).size,
     );
-  network = new Response("updated", {
-    headers: { "Content-Type": "text/html" },
-  });
-  assert.equal(await (await go("?v=4")).text(), "updated");
-  network = new Response("down", { status: 503 });
-  assert.equal(await (await go("")).text(), "updated");
+  for (const file of [
+    "lane.webp",
+    "logo.webp",
+    "summer.mp3",
+    "dance.mp3",
+    "village.js",
+  ]) {
+    const res = await go(file + "?v=2027", "no-cors");
+    assert(Buffer.from(await res.arrayBuffer()).equals(fs.readFileSync(file)));
+  }
+  const audio = fs.readFileSync("summer.mp3");
+  for (const [range, start, end] of [
+    ["bytes=0-2", 0, 3],
+    ["bytes=-4", audio.length - 4, audio.length],
+    ["bytes=81-", 81, audio.length],
+  ]) {
+    const res = await go("summer.mp3", "no-cors", "GET", { range });
+    assert.equal(res.status, 206);
+    assert(
+      Buffer.from(await res.arrayBuffer()).equals(audio.subarray(start, end)),
+    );
+  }
+  assert.equal(
+    (await go("summer.mp3", "no-cors", "GET", { range: "bytes=9800000-" }))
+      .status,
+    416,
+  );
+  network = new Response("stale server");
+  assert((await (await go("?v=4")).text()) === page);
+  assert.equal(requests, 0, "A cached launch should never wait on the network");
+  data.delete(scope);
+  network = new Response("restored");
+  assert.equal(await (await go("")).text(), "restored");
   network = null;
-  assert.equal(await (await go("index.html")).text(), "updated");
-  assert.equal(data.size, 6);
+  assert.equal((await go("index.html")).status, 503);
+  assert.equal(requests, 2);
+  let result, work;
+  const message = {
+    data: "restore-village",
+    source: { url: scope + "admin.html" },
+    ports: [
+      {
+        postMessage(msg) {
+          result = msg;
+        },
+      },
+    ],
+    waitUntil(p) {
+      work = p;
+    },
+  };
+  on.message(message);
+  assert.equal(work, undefined);
+  message.source.url = scope + "repair.html";
+  on.message(message);
+  await work;
+  assert.equal(result, "ready");
+  assert((await (await go("")).text()) === page);
+  assert.equal(go("repair.html"), undefined);
 }
 
 function elements() {
@@ -267,7 +327,105 @@ function testSolo() {
   }
 }
 
+// Smoke-test the actual bundled launcher without a browser or GPU.
+function boot(url, standalone) {
+  const el = elements(),
+    events = {},
+    frames = [],
+    timers = new Map();
+  const preload = page.match(/id="worldPreload"[^>]*href="([^"]+)"/)[1];
+  el("worldPreload").href = new URL(preload, url).href;
+  const scripts = [];
+  const global = {
+    document: {
+      getElementById: el,
+      body: {
+        append(script) {
+          scripts.push(script);
+        },
+        classList: { remove() {}, toggle() {} },
+      },
+      createElement: () => ({}),
+    },
+    location: {
+      href: url,
+      replace(path) {
+        this.href = path;
+      },
+    },
+    matchMedia: (name) => ({
+      matches: name.includes("standalone") && standalone,
+    }),
+    navigator: { deviceMemory: 8 },
+    innerWidth: 844,
+    innerHeight: 390,
+    setTimeout(fn, delay) {
+      timers.set(delay, fn);
+      return delay;
+    },
+    clearTimeout(delay) {
+      timers.delete(delay);
+    },
+    requestAnimationFrame(fn) {
+      frames.push(fn);
+    },
+    addEventListener(name, fn) {
+      events[name] = fn;
+    },
+    removeEventListener(name) {
+      delete events[name];
+    },
+    URL,
+  };
+  global.window = global;
+  el("world").addEventListener = global.addEventListener;
+  for (const id of ["startGame", "customize", "nick"]) {
+    el(id).disabled = page.includes('id="' + id + '" disabled');
+  }
+  vm.runInNewContext(
+    page.match(/<script id="launcher">([\s\S]*?)<\/script>/)[1],
+    global,
+  );
+  assert.equal(scripts.length, 0, "Renderer cannot block title at startup");
+  assert(el("startGame").disabled);
+  if (standalone) timers.get(350)();
+  frames.shift()();
+  frames.shift()();
+  assert.equal(scripts.length, 1);
+  assert(scripts[0].src.includes("/kiriharapur-gta/village.js?v="));
+  return { el, events, global, timers, scripts };
+}
+function testStartup() {
+  const url = "https://example.org/kiriharapur-gta/#room=111111111111";
+  const a = boot(url, true);
+  assert(a.global.villageLaunch.lite);
+  a.timers.get(20000)();
+  assert(a.el("launchHelp").open);
+  a.global.villageLaunch.ready();
+  assert(!a.el("launchHelp").open && !a.el("startGame").disabled);
+  a.events.webglcontextlost();
+  assert(a.el("launchHelp").open);
+  a.events.webglcontextrestored();
+  assert(!a.el("launchHelp").open);
+  const b = boot(url, false);
+  assert(!b.global.villageLaunch.lite);
+  b.events.error({ message: "WebGL context unavailable" });
+  assert.match(b.el("launchReason").textContent, /WebGL/);
+  b.el("lighterLaunch").onclick();
+  assert.equal(new URL(b.global.location.href).hash, new URL(url).hash);
+  assert(boot(b.global.location.href, false).global.villageLaunch.lite);
+  const c = boot(url, false);
+  c.scripts[0].onerror();
+  assert(c.el("launchHelp").open);
+  new vm.Script(read("repair.html").match(/<script>([\s\S]*?)<\/script>/)[1]);
+  new vm.Script(read("village.js"));
+  console.log(
+    "Passed first paint scheduling, standalone Lite startup, delayed boot, missing bundle, graphics loss and retry.",
+  );
+}
+
 (async () => {
+  testStartup();
   await testCache("/");
   await testCache("/kiriharapur-gta/");
   await testPrompt();

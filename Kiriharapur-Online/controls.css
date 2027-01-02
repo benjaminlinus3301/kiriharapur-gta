@@ -419,13 +419,62 @@ body.touch #breakTools {
 }
 
 #villageLogo {
+  height: auto;
   width: min(49vw, 57vh, 600px);
   display: block;
   filter: drop-shadow(0 6px 8px #0a1a2099);
 }
-#brand .over,
-#brand .villageLine {
-  display: none;
+#aboutGame {
+  margin-top: 12px;
+  max-width: min(43vw, 440px);
+  color: #fff4d3;
+  font-size: clamp(14px, 1.15vw, 18px);
+  text-shadow: 0 1px 5px #0e231f;
+}
+#aboutGame summary {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  padding: 5px 0;
+  cursor: pointer;
+}
+#aboutGame summary::-webkit-details-marker { display: none; }
+#aboutGame summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid var(--sun);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#aboutGame[open] summary::after { transform: translateY(2px) rotate(225deg); }
+#aboutGame summary:is(:focus-visible, :hover) { color: #ffcf72; }
+#aboutGame > div {
+  margin-top: 6px;
+  padding: 14px 18px;
+  background: #0a2c2aee;
+  border-radius: 14px;
+  text-align: left;
+  font: 500 14px/1.55 system-ui, sans-serif;
+}
+#aboutGame p { margin: 0; }
+#aboutGame p + p { margin-top: 10px; }
+#aboutGame [lang="hi"] { color: #ffdb94; }
+.opening:not(.editing) #cover { gap: clamp(14px, 3.3vh, 42px); }
+@media (orientation: portrait) {
+  #aboutGame { max-width: 88vw; }
+  #aboutGame summary { margin: 0 auto; }
+  #brand:has(details[open]) { z-index: 1; }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #aboutGame { margin-top: 4px; font-size: 12px; max-width: 47vw; }
+  .opening:not(.editing) #cover { gap: 7px; }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  .opening:not(.editing) #cover { padding-block: 7px; }
+  #brand #villageLogo { width: min(36vw, 48vh); }
 }
 #brand h1 {
   margin: 0;
@@ -610,4 +659,28 @@ body.riding #breakTools {
     padding: 9px 12px;
     font-size: 13px;
   }
+}
+
+.starting #welcomeInfo::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff4;
+  border-top-color: var(--sun);
+  border-radius: 50%;
+  animation: waiting 1s linear infinite;
+}
+@keyframes waiting { to { transform: rotate(360deg); } }
+.starting #config button:disabled { opacity: .78; cursor: progress; }
+#launchHelp {
+  width: min(425px, 91vw);
+  max-height: 90dvh;
+  color: var(--warm);
+  padding: 22px;
+}
+#launchHelp h2 { color: var(--sun); margin: 0; }
+#launchReason { line-height: 1.5; font-size: 15px; }
+#lighterLaunch { background: var(--sun); color: #132d2b; }
+@media (prefers-reduced-motion: reduce) {
+  .starting #welcomeInfo::before { animation: none; }
 }

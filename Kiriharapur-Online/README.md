@@ -1,12 +1,20 @@
 # Kiriharapur Online
 
-Play at https://benjaminlinus3301.github.io/kiriharapur-gta/. The title screen uses logo.webp. The built index.html includes the game, Three.js, PeerJS and the original summer music. Play starts the music and connects to a room when online. Tap HD to switch to Lite and lower the graphics cost.
+[Play Kiriharapur Online](https://benjaminlinus3301.github.io/kiriharapur-gta/), a free 3D open-world game by Warsu. Explore the village solo or with up to eight players in one room. Cycle to DPS Kiriharapur, drive to the bazaar or meet friends at Party Square.
+
+[![Warsu in Kiriharapur Online](https://benjaminlinus3301.github.io/kiriharapur-gta/kiriharapur-online.jpg)](https://benjaminlinus3301.github.io/kiriharapur-gta/)
+
+The home screen loads first. The 3D village starts separately and the music plays when you press Play. Installed apps start in Lite mode. Use the Lite or HD button to change graphics quality.
 
 ## Install and play offline
 
 Open the game over HTTPS in a regular Chrome tab on Android. Tap **Install Game** on the title screen and confirm **Install** when Chrome offers it. You can also use Chrome’s menu → Add to Home screen → Install. If Chrome only offers a shortcut, update Chrome, open the game directly in Chrome and interact with the page for a little while. An old home screen shortcut does not automatically become an installed app. On iPhone or iPad, open in Safari and use Share → Add to Home Screen.
 
 Wait for **Solo ready offline** on the first visit. Launch from the new icon for a standalone window with a landscape preference. Use **Play solo** to explore offline. Rooms, voice, text chat and YouTube need internet. After reconnecting, use the room menu to join friends. If you clear browser data or the device frees storage, open the game online again before going offline.
+
+### Stuck at the logo?
+
+On the affected device, open [Repair Kiriharapur Online](https://benjaminlinus3301.github.io/kiriharapur-gta/repair.html) in the same Chrome profile used to install the game. Stay connected until **Ready to play** appears. Close the old app and relaunch it, or choose **Open in Lite mode**. This refreshes only the game files and keeps player preferences. If the graphics message appears, close other apps, update Chrome and try again. The 3D renderer requires WebGL 2.
 
 ## Home and character
 
@@ -90,8 +98,11 @@ The panel checks all four public rooms, including full rooms. Find a custom room
 
 ## Editing
 
-Use Node 22 or newer. In Kiriharapur-Online run `npm ci`, `npm run build` and `npm test` in order. Copy `index.html`, `admin.html`, `manifest.webmanifest`, `sw.js` and the whole `icons/` directory to the repository root for GitHub Pages. Edit `install.js` for the installation prompt and `worker-source.js` for caching. The build regenerates `sw.js` with a new cache version when the game or app assets change. Keep each copy in sync with its built original. GitHub Pages uses main and the root directory. Keep the included license files.
+Use Node 22 or newer. In Kiriharapur-Online run `npm ci`, `npm run build` and `npm test` in order. Copy `index.html`, `village.js`, `lane.webp`, `logo.webp`, `summer.mp3`, `dance.mp3`, `repair.html`, `admin.html`, `manifest.webmanifest`, `sw.js`, `sitemap.xml`, `kiriharapur-online.jpg` and the whole `icons/` directory to the repository root for GitHub Pages. Edit `install.js` for the installation prompt and `worker-source.js` for caching. The build regenerates `sw.js` with a new cache version when the game or app assets change. Keep each copy in sync with its built original. GitHub Pages uses main and the root directory. Keep the included license files.
 
+- launch.js starts the renderer after the initial screen. The build bundles game.js and its dependencies into village.js. Serve the project over HTTP on localhost or HTTPS in production.
+- search.cjs sets the official play URL, title, description, game data and sharing preview. The build creates the homepage tags and single-page sitemap from the same URL. Keep the project path and trailing slash when changing hosts. Update the preview image dimensions in search.cjs if you replace the artwork. The game guide in shell.html works without JavaScript.
+- To check Google Search status, verify the URL-prefix property `https://benjaminlinus3301.github.io/kiriharapur-gta/` in Search Console. Keep the HTML verification file at the published project root, or the verification meta tag inside the head of shell.html, through future rebuilds. Submit `sitemap.xml` and inspect the homepage URL. Avoid submitting room invitations, the editable source directory or the admin page.
 - profile.js handles the wardrobe, saved preferences and character preview. lane.webp is the original home background.
 - game.js handles the scene, character, controls, activities, map and scoring. Negative Z is north. Coordinates use approximate metres.
 - vehicles.js contains the original vehicle geometry and specs. drive.js handles movement, collisions, particles and vehicle sounds. touch.js handles independent joysticks.
