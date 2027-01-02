@@ -25,6 +25,9 @@ const places = [
 ];
 places.push(...additions.map((row) => row.slice(5)));
 const icons = {
+  train:
+    "M5 17V5L8 3H16L19 5V17H5ZM5 11H19M12 4V11M8 14H9M15 14H16M9 17L5 21M15 17L19 21M8 19H16",
+  fish: "M3 7L8 11Q15 3 22 12Q15 21 8 13L3 17ZM17 11L17 12",
   car: "M3 17V12L6 5H18L21 12V17H3ZM4 11H20M6 14H8M16 14H18M6 18V20M18 18V20",
   leaf: "M4 21L15 10M6 18C1 12 6 5 20 4C20 16 15 21 6 18Z",
   tea: "M4 9H17V14Q17 19 10 19Q4 19 4 14ZM17 10Q23 10 20 14L17 15M3 21H19M8 6L7 3M12 6L11 3",
@@ -218,6 +221,24 @@ function paintWorld(g, { roads, trees, solid }) {
     dot(g, -64 + 5 * j, -43, 1.62, "#50724a");
   }
 }
+export function drawRailMap(g, train) {
+  patch(g, 82.35, -9, 6.3, 36, "#47999a");
+  patch(g, 81, 3.7, 9, 4.6, "#d8b287");
+  patch(g, -20, 106, 146, 10, "#d2c6af");
+  patch(g, -20, 130, 146, 11, "#d2c6af");
+  for (let z of [118.3, 123, 127.7]) {
+    for (let x = -154; x < 160; x += 3.4)
+      patch(g, x, z - 1.45, 0.73, 2.9, "#80796e");
+    for (let s of [-1, 1])
+      line(g, [-166, z + s * 0.79, 166, z + s * 0.79], "#55534c", 0.52);
+  }
+  if (Number.isFinite(train))
+    for (let j = 0; j <= 5; j++)
+      patch(g, train - 5 - j * 13, 116.94, 11, 2.72, j ? "#1d5c99" : "#fe9434");
+  for (let z of [111, 135]) patch(g, 50.5, z - 2.97, 31, 5.98, "#3a80af");
+  line(g, [45, 111, 31, 111, 31, 135, 45, 135], "#446076", 3.5);
+  line(g, [45, 111, 31, 111, 31, 135, 45, 135], "#e0e5e5", 1.72);
+}
 export function villageMap({ roads, trees, solid, entries, state }) {
   const $ = (id) => document.getElementById(id),
     panel = $("places"),
@@ -275,6 +296,7 @@ export function villageMap({ roads, trees, solid, entries, state }) {
     g.scale(zoom, zoom);
     g.translate(-cx, -cz);
     paintWorld(g, { roads, trees, solid });
+    drawRailMap(g, player.train);
     g.restore();
     const blocks = [
       [px - 16, py - 16, 32, 32],
@@ -294,8 +316,8 @@ export function villageMap({ roads, trees, solid, entries, state }) {
     // Offset closely spaced shop pins, retaining a line to their physical locations.
     const drawnPins = [];
     const priority = [
-      7, 5, 19, 20, 21, 22, 23, 0, 12, 16, 15, 17, 18, 6, 9, 8, 11, 10, 13, 2,
-      1, 3, 4, 14,
+      24, 7, 5, 19, 20, 25, 26, 27, 21, 22, 23, 0, 12, 16, 15, 17, 18, 6, 9, 8,
+      11, 10, 13, 2, 1, 3, 4, 14,
     ];
     if (selected >= 0)
       priority.unshift(...priority.splice(priority.indexOf(selected), 1));
@@ -433,7 +455,7 @@ export function villageMap({ roads, trees, solid, entries, state }) {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    base = Math.max(1, Math.min((W - 54) / 198, (H - 51) / 192));
+    base = Math.max(0.55, Math.min((W - 54) / 252, (H - 51) / 253));
     if (!drawn) zoom = base;
     zoom = clamp(zoom, base * 0.76, 14);
     render();
@@ -471,8 +493,8 @@ export function villageMap({ roads, trees, solid, entries, state }) {
   }
   function reset() {
     drawn = false;
-    cx = -15;
-    cz = 0;
+    cx = -10;
+    cz = 16;
     draw();
     choose(-1);
   }

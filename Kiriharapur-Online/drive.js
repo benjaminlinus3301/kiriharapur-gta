@@ -8,7 +8,9 @@ export function barriers(solid, trees) {
     .filter((o) => o[0] !== 50 || o[1] !== -65);
   const post = (x, z, r = 0.19, kind = "metal") =>
     obstacles.push([x, z, r, r, kind]);
-  trees.forEach(([x, z]) => post(x, z, 0.25, "wood"));
+  trees.forEach(([x, z, h, type]) => {
+    if (type !== "canopy") post(x, z, 0.25, "wood");
+  });
   for (let j = 2; j < 9; j++) post(-4.4, j * 14 - 57, 0.12);
   for (let a of [-1, 1]) {
     for (let x of [-60]) post(x + a * 2, 26);
@@ -263,24 +265,32 @@ export function effects(scene) {
     thud.stop(now + 0.26);
   }
   let nextHorn = 0;
-  function horn(cycle) {
+  function horn(cycle, train = false) {
     if (!audio || silent || audio.currentTime < nextHorn) return;
     const now = audio.currentTime;
     nextHorn = now + 0.48;
-    for (let frequency of cycle ? [1560, 2473, 3451] : [335, 426]) {
+    for (let frequency of train
+      ? [206, 248, 309]
+      : cycle
+        ? [1560, 2473, 3451]
+        : [335, 426]) {
       const osc = audio.createOscillator(),
         gain = audio.createGain();
       osc.type = cycle ? "sine" : "triangle";
       osc.frequency.value = frequency;
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(
-        cycle ? 0.062 : 0.097,
+        train ? 0.043 : cycle ? 0.062 : 0.097,
         now + 0.008,
       );
-      if (!cycle) gain.gain.setValueAtTime(0.097, now + 0.29);
+      if (!cycle)
+        gain.gain.setValueAtTime(
+          train ? 0.043 : 0.097,
+          now + (train ? 0.79 : 0.29),
+        );
       gain.gain.exponentialRampToValueAtTime(
         0.0001,
-        now + (cycle ? 1.07 : 0.36),
+        now + (cycle || train ? 1.07 : 0.36),
       );
       osc.connect(gain).connect(audio.destination);
       osc.start(now);

@@ -684,3 +684,65 @@ body.riding #breakTools {
 @media (prefers-reduced-motion: reduce) {
   .starting #welcomeInfo::before { animation: none; }
 }
+
+/* Village games • drawn cards and a narrow HUD above the play area */
+nav #games,#fest #again {background:#ffcc67;color:#192f2b;text-shadow:none}
+#fest {width:min(800px,96vw);padding:21px;max-height:94dvh;background:linear-gradient(136deg,#193f3b,#10262e 67%);color:#fffae9}
+.festTop,#podium:not([hidden]),.eventLine {display:flex;align-items:center;gap:12px}
+.festTop h2 {font-size:32px;color:#fff1c9;margin:4px 0 0}
+.festTop small {color:#ffcf74;letter-spacing:2px;font-size:10px}
+#medals {margin-left:auto;color:#ffd269;font:bold 18px system-ui}
+#fest #dismissFest,#endRun {width:36px;min-height:36px;padding:0;margin:0;font-size:20px;border:1px solid #ffffff38;border-radius:11px;box-shadow:none}
+#eventList {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0 12px}
+#eventList button {overflow:hidden;display:flex;flex-direction:column;text-align:left;min-width:0;align-items:stretch;color:inherit;letter-spacing:normal;line-height:1.38;box-shadow:none;text-shadow:none;background:#ffffff09;border-radius:15px;border:1px solid #ffffff20;padding:0 13px 13px;margin:0;transition:background .16s,border-color .16s}
+#eventList button:is(:hover,:focus-visible) {background:#ffffff15;border-color:#ffcf74}
+#eventList svg {width:calc(100% + 26px);margin:0 -13px 11px}
+#eventList strong,#resultHeadline {font:italic bold 22px Georgia;color:#ffefc8}
+#eventList span,#festNote,#resultDetail {font:13px/1.45 system-ui;color:#d3e7df}
+#eventList span {margin:7px 0 14px;flex:1}
+#eventList b {color:#ffce72;font-size:13px}
+#eventList small {margin-top:3px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#bfdbd2;font-weight:500;letter-spacing:0}
+#eventList small::before {display:none}
+#eventList em {background:#ffd077;color:#162f31;border-radius:9px;text-align:center;padding:9px 1px;margin-top:12px;font:700 14px system-ui}
+#eventList button:hover em {background:#ffe2a2}
+#podium:not([hidden]) {background:#0d2729;padding:11px 14px;margin-top:15px;border-radius:10px;border-left:3px solid #ffc652}
+#fest #again {margin:0 0 0 auto;width:auto;flex:none}
+#festNote {text-align:center;font-size:12px}
+#eventHud {position:absolute;z-index:4;top:calc(var(--top,14px) + 71px);left:50%;transform:translateX(-50%);width:min(398px,56vw);border:1px solid #ffd57988;border-radius:16px;padding:5px 6px 5px 12px;background:#10282bf2;box-shadow:0 3px 16px #0003;color:#fff4d7;font-size:14px;font-weight:700}
+#endRun {color:white;width:32px;min-height:32px}
+#compass {display:block;color:#ffcf66;font:900 26px/1 system-ui}
+#seconds {font:750 16px system-ui;font-variant-numeric:tabular-nums;margin-left:auto;color:#ffce68}
+#gauge {margin:5px 8px 7px 2px;position:relative;height:15px;background:#784239;border-radius:6px}
+#gauge i,#gauge b {position:absolute;top:0;height:100%;border-radius:5px}
+#gauge i {background:#48d792}
+#gauge b {background:#fff;width:5px;margin-left:-2px;height:23px;top:-4px;box-shadow:0 0 0 2px #141d2366}
+body:has(#eventHud:not([hidden])) #goal,body.fishing #breakTools,body.fishing footer button:not(#act),body.fishing .stick,body.onTrain #breakTools,body.onTrain .stick,body.onTrain footer button:not(#act) {display:none}
+body.fishing footer {left:50%;right:auto;transform:translateX(-50%)}
+body.fishing #act {min-width:108px}
+@media(max-height:590px),(max-width:730px){
+ #fest {padding:12px 15px}
+ #eventList {gap:8px;margin:9px 0}
+ #eventList svg {height:clamp(39px,15dvh,80px);width:calc(100% + 26px);margin-bottom:7px;background:#122d30}
+ #eventList strong {font-size:18px}
+ #eventList span {margin:4px 0 7px;font-size:11px}
+ #eventList small,#festNote {font-size:10px}
+ #eventList b {font-size:11px}
+ #eventList em {margin-top:7px;padding:6px 0;font-size:12px}
+ .festTop h2 {font-size:22px}
+ #eventHud {top:calc(var(--top,6px) + 52px);width:min(330px,56vw);font-size:12px}
+ .eventLine {gap:6px}
+ #seconds {font-size:14px}
+}
+@media(max-width:540px) and (orientation:portrait) {
+ #eventList {grid-template-columns:1fr}
+ #eventHud {width:94vw;top:135px}
+}
+
+
+#fest #roomSprint,#heat {padding:10px 14px;border-radius:10px;background:#134e4b;color:#fef5d0;margin:12px 0 0;font-size:14px;border:1px solid #5fba99}
+#heat {overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+#games.invitation {box-shadow:0 0 0 3px #fff7db;background:#96ffd2}
+@media (max-height:440px) {
+ #fest:has(#podium:not([hidden])) #eventList svg, #fest:has(#roomSprint:not([hidden])) #eventList svg {display:none}
+ #fest:has(#podium:not([hidden])) #eventList button, #fest:has(#roomSprint:not([hidden])) #eventList button {padding-top:8px}
+}

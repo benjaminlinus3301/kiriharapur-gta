@@ -414,6 +414,24 @@ export function online(snapshot, receive, reset, notify, options = {}) {
       color,
       score,
       yaw,
+      games: [45000, 70000, 30000].map((limit, i) => {
+        const ms = Array.isArray(s.games) ? s.games[i] : null;
+        return Number.isInteger(ms) && ms > 0 && ms <= limit ? ms : 0;
+      }),
+      sprint:
+        Array.isArray(s.sprint) &&
+        s.sprint.length === 4 &&
+        s.sprint.every(Number.isSafeInteger) &&
+        s.sprint[0] > 0 &&
+        s.sprint[1] >= 0 &&
+        s.sprint[1] <= 15000 &&
+        s.sprint[2] >= 0 &&
+        s.sprint[2] <= 9 &&
+        s.sprint[3] >= 0 &&
+        s.sprint[3] <= 45000
+          ? s.sprint.slice()
+          : null,
+      train: s.train === true && !s.drive && Math.abs(z - 118.3) < 0.2,
       voice: s.voice === true,
       session:
         typeof s.session === "string" && /^[0-9a-f]{32}$/.test(s.session)

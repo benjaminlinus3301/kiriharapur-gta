@@ -48,6 +48,8 @@ export async function landscape() {
   orient();
 }
 const paths = {
+  games:
+    "M6 3H18V8Q18 15 12 15Q6 15 6 8ZM6 5H2Q2 12 8 12M18 5H22Q22 12 16 12M12 15V19M7 21H17M9 19H15",
   emote:
     "M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12M8 9V10M16 9V10M7 14Q12 20 17 14",
   menu: "M2 5L8 3L16 6L22 4V19L16 21L8 18L2 20ZM8 3V18M16 6V21",

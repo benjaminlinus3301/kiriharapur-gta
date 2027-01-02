@@ -1789,7 +1789,7 @@
             <summary>A 3D open-world village game</summary>
             <div>
               <p>Warsu built Kiriharapur Online around his home village. Cycle past DPS Kiriharapur, cross the bridge to Gayatri Temple or take the lane behind Warsu’s house to Sayed Baba Dargah.</p>
-              <p>Play free in your browser. Explore solo or invite friends to a multiplayer room for up to eight players. Meet at Party Square for a dance when the sun goes down.</p>
+              <p>Play free in your browser. Explore solo or invite friends to a multiplayer room for up to eight players. Race under the banyan, go fishing at the canal or deliver a parcel at Kiriharapur Station.</p>
               <p lang="hi">किरिहरापुर की गलियों में साइकिल चलाइए, बरगद के नीचे गोलू से मिलिए और गाँव वालों की हिंदी और भोजपुरी में बातें सुनिए।</p>
             </div>
           </details>
@@ -1904,6 +1904,7 @@
       ><button id="quality" title="Switch graphics quality">HD</button
       ><button id="music">♫ Off</button
       ><button id="garageBtn" title="Choose a vehicle (V)">Garage</button
+      ><button id="games" aria-label="Village games (K)" title="Village games (K)">Games</button
       ><button id="menu" title="Village map (M)">Map</button
       ><button
         id="friends"
@@ -1914,6 +1915,76 @@
       ><button id="mic" title="Toggle voice chat" hidden>Voice off</button><button id="chatBtn" aria-label="Room chat (T)" title="Room chat (T)">Chat</button>
     </nav>
     <div id="goal"></div>
+    <section id="eventHud" hidden aria-label="Active game">
+      <div class="eventLine">
+        <span id="compass">↑</span>
+        <span id="objective"></span>
+        <strong id="seconds"></strong>
+        <button type="button" id="endRun" title="Quit this challenge" aria-label="Quit this challenge">×</button>
+      </div>
+      <div id="gauge" hidden><i id="sweet"></i><b id="needle"></b></div>
+    </section>
+    <dialog id="fest" aria-labelledby="festTitle">
+      <div class="festTop"><div><small>KIRIHARAPUR &nbsp; / &nbsp; खेल महोत्सव</small>
+        <h2 id="festTitle">Village games</h2></div>
+        <span id="medals"></span><button id="dismissFest" aria-label="Return to village">×</button></div>
+      <div id="podium" hidden>
+        <div><strong id="resultHeadline"></strong><div id="resultDetail"></div></div>
+        <button id="again">Play again</button>
+      </div>
+      <button id="roomSprint" hidden>Race friends · Banyan Dash</button>
+      <div id="heat" hidden aria-live="polite"></div>
+      <div id="eventList">
+        <button id="dashRace">
+          <svg viewBox="0 0 224 91" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A banyan and a gold ring by the canal">
+            <path fill="#ffdc84" d="M0 0H224V91H0z"/><circle cx="177" cy="33" r="23" fill="#fff5c5"/>
+            <path fill="#83a458" d="M0 45Q95 33 141 50T224 40V91H0z"/>
+            <path fill="#467845" d="M0 60Q87 35 224 69V91H0Z"/>
+            <path fill="#efb560" d="M155 91Q100 69 166 55Q142 68 205 91Z"/>
+            <path d="M25 30V57M85 17V60M110 20V48" stroke="#73522d" stroke-width="2"/>
+            <path fill="#683c2a" d="M28 77Q68 51 22 24L59 39 65 18 71 38 119 17Q61 53 95 77L64 67Z"/>
+            <path fill="#145848" d="M0 8Q11 0 23 6Q45 -6 74 2Q111 -6 119 10C158 8 152 49 111 34Q88 45 73 27Q54 35 46 30Q22 43 0 33Z"/>
+            <path fill="#21735b" d="M0 23Q18 20 30 27Q42 7 75 15Q97 4 135 19Q138 7 103 0H0Z"/>
+            <ellipse cx="157" cy="55" rx="17" ry="21" fill="none" stroke="#ffd347" stroke-width="5"/>
+            <path d="M175 27L177 35 185 37 177 39 175 47 173 39 165 37 173 35Z" fill="white"/>
+          </svg>
+          <strong>Banyan Dash</strong><span>Run through 9 golden rings from the banyan to the canal. Hold Shift or tap Run.</span>
+          <b id="best0"></b><small id="leader0"></small><em>Start run &nbsp; →</em>
+        </button>
+        <button id="parcel">
+          <svg viewBox="0 0 224 91" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Train arriving under the footbridge">
+            <path fill="#ffbb8a" d="M0 0H224V91H0z"/><circle cx="42" cy="31" r="22" fill="#fff4bd"/>
+            <path fill="#844336" d="M0 57H224V91H0z"/><path d="M0 72H224M0 83H224" stroke="#d59561" stroke-width="4"/>
+            <path d="M78 78V16H220V78M0 75L78 16M71 14L108 38 141 14 179 38 220 14" fill="none" stroke="#355065" stroke-width="4"/>
+            <path d="M0 64L73 8H224" stroke="#206081" fill="none" stroke-width="7"/>
+            <path d="M72 39H222" stroke="#38475c" stroke-width="5"/>
+            <path fill="#233547" d="M48 63H224V78H48z"/>
+            <path fill="#d84633" d="M34 70V55L48 44H224V70z"/>
+            <path d="M38 61H224" stroke="#ffe2a6" stroke-width="4"/>
+            <path fill="#173653" d="M40 56L49 47H68V56ZM78 47H91V57H78ZM103 47H116V57H103ZM128 47H141V57H128ZM153 47H166V57H153ZM178 47H191V57H178ZM203 47H216V57H203Z"/>
+            <circle cx="39" cy="65" r="3" fill="#fff"/>
+          </svg>
+          <strong>Parcel Express</strong><span>Carry a parcel through the ticket hall and over the footbridge to Platform 2.</span>
+          <b id="best1"></b><small id="leader1"></small><em>Take parcel &nbsp; →</em>
+        </button>
+        <button id="catch">
+          <svg viewBox="0 0 224 91" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A jumping fish and a red float">
+            <path fill="#8ad7d6" d="M0 0H224V91H0z"/><circle cx="164" cy="21" r="17" fill="#fff1b8"/>
+            <path fill="#266558" d="M0 23Q34 18 104 55Q167 26 224 32V91H0Z"/>
+            <path fill="#1e7581" d="M0 42Q66 52 106 46T224 46V91H0z"/>
+            <path d="M0 56H47M6 63H68M166 72H214M131 62H186M73 78H138" stroke="#63c4b8" stroke-width="3"/>
+            <path d="M0 18Q52 -9 121 0T166 54" fill="none" stroke="#fff2cf" stroke-width="2"/>
+            <circle cx="166" cy="52" r="6" fill="#ef5239"/>
+            <path fill="#ffbc57" d="M56 73L62 47L74 55Q72 20 120 22Q114 60 78 60Z"/>
+            <path fill="#fff3c9" d="M78 60Q98 52 120 22Q110 63 78 60"/>
+            <circle cx="107" cy="31" r="3" fill="#182c3e"/>
+          </svg>
+          <strong>Canal Fishing</strong><span>Tap Reel or press E when the marker hits green. Catch 5 fish. A miss costs 2 seconds.</span>
+          <b id="best2"></b><small id="leader2"></small><em>Cast line &nbsp; →</em>
+        </button>
+      </div>
+      <div id="festNote">Beat the timer to earn stars and spend your winnings at Pappu’s shop.</div>
+    </dialog>
     <canvas id="map" width="320" height="320" aria-label="Minimap"></canvas>
     <div id="tip"></div>
     <div hidden id="reticle"></div>

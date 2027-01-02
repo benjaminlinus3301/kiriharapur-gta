@@ -4,6 +4,33 @@ const fs = require("fs"),
   assert = require("node:assert/strict");
 const dom = new Map(),
   markup = fs.readFileSync("shell.html", "utf8");
+const markupIds = [...markup.matchAll(/\bid="([^"]+)"/g)].map(
+  (match) => match[1],
+);
+assert.equal(
+  new Set(markupIds).size,
+  markupIds.length,
+  "Every control needs a unique ID",
+);
+// Exercise the peer decoder with valid, malformed and older game snapshots.
+const networkSource = fs.readFileSync("online.js", "utf8");
+const startClean = networkSource.indexOf("function clean(");
+const endClean = networkSource.indexOf("function valid(", startClean);
+const decodePlayer = new Function(
+  networkSource.slice(startClean, endClean) + ";return clean;",
+)();
+assert.deepEqual(
+  decodePlayer({ games: [12560, 0, 4900], sprint: [5678, 13000, 0, 0] }).sprint,
+  [5678, 13000, 0, 0],
+);
+assert.deepEqual(
+  decodePlayer({ games: [12002, 999999, -4] }).games,
+  [12002, 0, 0],
+);
+assert.deepEqual(decodePlayer({}).games, [0, 0, 0]);
+assert.equal(decodePlayer({ sprint: [5678, 21000, 13, 0] }).sprint, null);
+assert.equal(decodePlayer({ train: true, z: 8 }).train, false);
+assert.equal(decodePlayer({ train: true, z: 118.3 }).train, true);
 const ctx = new Proxy(
   {
     createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
@@ -278,7 +305,7 @@ remove("visitor")
 console.log("Passed sitting, standing, orbit, eating all five snacks, packing paan, controls and remote gestures")
 // Touch-select the temple marker on the real projection, then travel and walk up the steps.
 const board=$("atlas");board.getBoundingClientRect=()=>({left:0,top:0,width:1080,height:615})
-menu();const s0=564/192,u=540+(-109+15)*s0,v=307.5-47*s0;
+menu();const s0=564/253,u=540+(-109+10)*s0,v=307.5-63*s0;
 board.onpointerdown(press(21,u,v));board.onpointerup(press(21,u,v))
 assert.equal($("placeLabel").textContent,"Gayatri Temple")
 $("atlasPlus").onclick();$("atlasMinus").onclick()
@@ -287,7 +314,7 @@ board.onpointerdown(press(22,u,v));board.onpointerup(press(22,u,v));$("goPlace")
 advance(1);assert.equal(x,-109);walk(0,68);assert(0.89<floorAt(x,z)&&z< -43)
 walk(0,40);assert(z> -46.5,"Cannot walk through the idol")
 visit("DPS Kiriharapur");walk(0,95);assert(z< -50,"Reach the classroom")
-assert.equal(mapEntries.length,24)
+assert.equal(mapEntries.length,28)
 for(const opt of $("landmark").children){visit(opt.textContent)}
 visit("Sayed Baba Dargah")
 walk(yaw,57);assert(z<6,"Walk directly in from dargah arrival "+x+" "+z)
@@ -402,15 +429,108 @@ for(const [w,h] of [[390,844],[768,1024],[1024,768],[844,390]]){
  clearControls()
  if(rotated){
   board.getBoundingClientRect=()=>({left:0,top:0,width:w,height:h})
-  const scale=Math.min((h-54)/198,(w-51)/192)
-  const pick=press(71,w/2+47*scale,h/2-94*scale)
+  const scale=Math.min((h-54)/252,(w-51)/253)
+  const pick=press(71,w/2+63*scale,h/2-99*scale)
   menu();board.onpointerdown(pick);board.onpointerup(pick)
   assert.equal($('placeLabel').textContent,'Gayatri Temple')
   panel.close()
  }
 }
 console.log("Passed rotated phone and tablet view, both sticks, map pick and native landscape")
-console.log("Passed all 24 destinations, tap-to-select map, zoom, new classroom and temple floor")
+console.log("Passed all 28 destinations, tap-to-select map, zoom, new classroom and temple floor")
+// Follow each course using the same per-frame motion and collision code as a player.
+const wallTime=Date.now;
+let clockTime=6;
+Date.now=()=>clockTime*1000;
+assert.equal(trainState(0).waiting,true)
+assert.equal(trainState(16).waiting,false)
+assert(trainState(20).lead>trainState(19).lead)
+assert(trainState(52).lead<trainState(55).lead)
+assert.equal(trainState(56).lead,75)
+run=false;
+travel(55,79,pi);
+walk(pi,191)
+assert(z>115.5 && z<116,"Open hall / track boundary "+z)
+assert.equal($("act").textContent,"Board")
+act();advance(1);assert(railPass&&!hero.visible)
+const trainStart=x;
+clockTime=19;advance(2);assert(x>trainStart+10 && z===118.3);
+clockTime=23;advance(2);assert(!railPass && hero.visible && x>100 && z<116)
+visit("Platform 1");assert(!railPass);act();assert(!railPass,"No boarding in motion")
+clockTime=61;advance(1);act();assert(railPass);act();advance(1);assert(!railPass&&z<116&&hero.visible)
+Date.now=wallTime
+console.log("Passed station entrance, platform edge, local timetable, boarding, moving ride and exit")
+const finishGate=(a,b)=>{
+  for(let j=0; j<88 && Math.hypot(x-a,z-b)>.4 && challenges.active; j++) {
+   walk(Math.atan2(a-x,z-b),1)
+  }
+  assert(!challenges.active||Math.hypot(x-a,z-b)<.47,"Course blocked at "+[x,z]+" to "+[a,b])
+}
+let startCash=snacks.balance()
+$('games').onclick();assert(challenges.busy);$('dashRace').onclick()
+run=true;
+for(const point of [[54,17],[54,7],[53,0],[55,-4],[62,-4],[69,-2],[69,6],[77,6],[85.5,6]])finishGate(...point)
+assert(!challenges.active && challenges.busy && challenges.scores[0]>0 && snacks.balance()>startCash)
+$('again').onclick();advance(2);assert(challenges.active);$('endRun').onclick();assert(!challenges.active)
+onkeydown({key:"k"});assert(challenges.busy);$('parcel').onclick()
+for(const point of [[55,89],[55,99],[55,112.5],[46,112.5],[39,111],[31,111],[31,123],[31,135],[39,135],[46,133.5],[55,133.5]]) {
+ finishGate(...point)
+ if(point[1]===123)assert.equal(floorAt(x,z),7.56)
+}
+assert(!challenges.active && challenges.scores[1]>0 && challenges.busy)
+console.log("Passed both runs from start to finish including stairs, footbridge, guidance, replay and payouts")
+$('catch').onclick();advance(1);assert(challenges.fishing)
+const fisherX=x;walk(1,2);assert.equal(x,fisherX)
+act();advance(1);assert($("objective").textContent.includes("Miss"))
+for(let j=0;j<400 && challenges.fishing;j++){
+ advance(1);
+ let pos=parseFloat($("needle").style.left),lo=parseFloat($("sweet").style.left);
+ if(pos>=lo&&pos<=lo+parseFloat($("sweet").style.width))act()
+}
+assert(challenges.scores[2]>2000 && challenges.busy && !challenges.active);
+assert.deepEqual(JSON.parse(localStorage.getItem("kiriharapur-games-v1")),challenges.scores)
+$('dismissFest').onclick()
+remotes.set("p2",{state:{name:"Rani",games:[3000,0,0]}})
+$('games').onclick();assert($('leader0').textContent.includes("Rani"));remotes.delete("p2")
+$('catch').onclick()
+for(let i=0;i<31;i++)challenges.frame(1,x,z,yaw)
+assert(challenges.busy&&$("resultHeadline").textContent.includes("Time"))
+$('again').onclick();visit("Footbridge");assert(!challenges.active && floorAt(x,z)===7.56)
+console.log("Passed fishing feedback, five catches, miss penalty, timer, room leader, save and fast-travel cancellation")
+assert(!hero.visible&&camera.position.y>9&&camera.position.y<10)
+let serverMillis=100000
+Date.now=()=>serverMillis
+const sprintRival={x:57,z:24,score:0,games:[0,0,0],name:"Rani",yaw:0,height:0,hour:10,color:0xcca332,style:"20310"}
+receive(new Map([["sprintRival",sprintRival]]))
+$("games").onclick();assert(!$("roomSprint").hidden)
+$("roomSprint").onclick();assert(challenges.waiting)
+const sprintInitial=challenges.sprint()
+assert(sprintInitial[1]===15000)
+const beginning=z;walk(0,4);assert(z===beginning,"Start held until countdown ends")
+$("endRun").onclick();assert.equal(challenges.sprint(),null)
+sprintRival.sprint=[10004500,3500,0,0]
+challenges.room()
+$("games").onclick();assert($("roomSprint").textContent.includes("Join Rani"))
+$("roomSprint").onclick();serverMillis+=3100
+assert(challenges.waiting);advance(1);assert($("objective").textContent.includes("2 ready"))
+serverMillis+=500;sprintRival.sprint=[10004500,0,1,0]
+assert(!challenges.waiting)
+walk(0,3);assert(z<beginning)
+assert($("tip").textContent.includes("2 / 2"))
+serverMillis+=11000
+for(const point of [[54,17],[54,7],[53,0],[55,-4],[62,-4],[69,-2],[69,6],[77,6],[85.5,6]]){
+ challenges.frame(.05,...point,0)
+}
+assert.deepEqual(challenges.sprint(),[10004500,0,9,11100])
+assert(challenges.busy && $("heat").textContent.includes("You  11.10 s"))
+sprintRival.sprint=[10004500,0,9,10200];challenges.room()
+assert($("heat").textContent.includes("1. Rani"))
+$("dismissFest").onclick();serverMillis+=61000
+assert.equal(challenges.sprint(),null)
+Date.now=wallTime;remove("sprintRival")
+console.log("Passed room race hosting, join, countdown, shared gates, placement and expiry")
+
+
 `;
 const out = esbuild.buildSync({
   stdin: { contents: code, resolveDir: process.cwd() },

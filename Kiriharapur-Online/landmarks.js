@@ -3,7 +3,9 @@ import * as T from "three";
 import { mount } from "./vehicles.js";
 const { PI, sin, cos, abs } = Math;
 
+import { railFloor } from "./railway.js";
 export function floorAt(x, z) {
+  if (z >= 84.4) return railFloor(x, z);
   if (x < -97) return templeFloor(x, z);
   if (z < -49 || z > -36.7 || abs(x) > 8.1) return 0;
   if (z < -39 || abs(x) <= 4) return 1.6;

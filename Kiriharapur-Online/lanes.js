@@ -1,4 +1,5 @@
 import * as T from "three";
+import { grove } from "./grove.js";
 import { dargahName } from "./sanctuaries.js";
 const { PI, sin, cos, abs, hypot } = Math;
 // Paths are shared with both maps. Each pair is east and south in metres.
@@ -9,12 +10,13 @@ export const lanes = [
     54, 30, 54, 17, 54, 9, 53, 5, 51, 1, 49, -6, 50, -11, 55, -15, 64, -16, 77,
     -15, 90, -12, 112, -13, 123, -18,
   ],
-  [53, 6, 74, 6, 83, 2, 90, -12],
+  [53, 6, 74, 6, 81, 6, 90, 6, 94, 4, 93, -12],
   [82, 32, 96, 24, 105, 19, 106, 6, 104, -12],
   [92, -12, 93, -33, 96, -47, 94, -60, 89, -70, 77, -80, 74, -86],
   [91, -45, 110, -45, 122, -47],
   [49, -6, 45, -23, 40, -31, 27, -32],
   [64, -16, 65, -22, 70, -24],
+  [88, 6, 96, 6, 103, 5],
 ];
 // name, spawn, look direction, camera lift, pin, icon and short map label.
 export const additions = [
@@ -72,6 +74,40 @@ export const additions = [
     -55,
     "hall",
     "Sheds beside the fields",
+  ],
+  [
+    "Kiriharapur Station",
+    55,
+    73,
+    PI,
+    0.94,
+    55,
+    98,
+    "train",
+    "Ticket hall · Platforms 1 and 2",
+  ],
+  ["Platform 1", 56, 111, PI, 0.52, 66, 111, "train", "Board the local train"],
+  [
+    "Footbridge",
+    31,
+    123,
+    PI / 2,
+    0.42,
+    31,
+    123,
+    "bridge",
+    "Over the railway tracks",
+  ],
+  [
+    "Canal Bridge",
+    85.5,
+    6,
+    0,
+    0.12,
+    85.5,
+    6,
+    "fish",
+    "Go fishing by the brick bridge",
   ],
 ];
 export const atStage = (x, z) => abs(x - 105) < 11 && z >= 7 && z < 25;
@@ -259,77 +295,13 @@ export function villageLanes({
         }
     }
   }
-  // Banyan. A fluted base forks into spreading limbs with suspended roots.
-  const X = 60,
-    Z = 1;
-  solid.push([X, Z, 1.58, 1.56, "wood"]);
-  cyl(0x624432, X, 2.88, Z, 2.48, 5.76, 2.49);
-  for (let j = 0; j < 17; j++) {
-    let a = j * 2.4,
-      u = sin(a),
-      v = cos(a),
-      h = 6 + rnd() * 2,
-      r = 6 + rnd() * 5;
-    const point = (d, y) => [X + u * d, y, Z + v * d];
-    branch(0x664832, point(3.6, -0.1), point(1.12, 1.35), 0.56);
-    branch(
-      j % 3 ? 0x745338 : 0x523926,
-      point(1.21, 0.74),
-      point(0.86, 4.37),
-      0.71,
-    );
-    branch(0x634430, point(0.59, 3.82), point(3.67, h), 1.07);
-    branch(0x5b3c29, point(3.5, h), point(r, h + 1.47), 0.53);
-    branch(0x6b4a33, point(r * 0.6, h + 0.35), point(r * 0.6, h + 3), 0.34);
-    for (let k = 0; k < 5; k++) {
-      let [x, y, z] = point(r * 0.59 + rnd() * r * 0.34, h + rnd() * 1.7);
-      ball(
-        [0x295f33, 0x396629, 0x517d31, 0x2f5627, 0x548732][k],
-        x,
-        y + 2,
-        z,
-        5.84,
-        4.8,
-        5.63,
-        rnd(),
-        a,
-        rnd(),
-      );
-    }
-    for (let k = 0; k < 5; k++) {
-      const d = 2.91 + rnd() * (r - 3),
-        height = h + (1.36 * (d - 3)) / (r - 3),
-        l = rnd() * 5.46 + 0.37;
-      branch(
-        k % 2 ? 0x704832 : 0x544325,
-        point(d, height + 0.2),
-        point(d + 0.16, height - l),
-        0.032 + rnd() * 0.045,
-      );
-    }
-  }
-  trees.push([X, Z, 12.6, "crown"]);
-  for (let [x, z] of [
-    [63, 4],
-    [57, -2],
-    [65, -1],
-    [58, 3],
-  ]) {
-    for (let j = 0; j < 5; j++)
-      branch(
-        0x624539,
-        [x + 0.26 * cos(j * 2), 0, z + 0.26 * sin(j * 2)],
-        [x, 7.5, z],
-        0.176,
-      );
-    solid.push([x, z, 0.29, 0.29, "wood"]);
-  }
+  grove({ scene, box, cyl, ball, solid, trees });
   for (let [x, z] of [
     [44, 4],
     [44, 11],
     [45, -12],
-    [77, 1],
-    [79, -6],
+    [77, 17],
+    [80, -6],
     [113, -25],
     [123, -23],
     [83, -38],
@@ -494,14 +466,14 @@ export function villageLanes({
     for (let k = -2; k <= 2; k++)
       box(0xc39969, 80.1 + j * 2.56 + k * 0.189, 5.18, -18.62, 0.04, 1, 0.04);
   }
-  fixed(0xf3e6d2, 86.2, 1.87, -5, 7.45, 3.74, 6);
-  box(0xad5147, 86.2, 0.42, -8.04, 7.48, 0.84, 0.12);
-  box(iron, 86.2, 1.56, -8.14, 2.15, 3.12, 0.2);
+  fixed(0xf3e6d2, 98.2, 1.87, -5, 7.45, 3.74, 6);
+  box(0xad5147, 98.2, 0.42, -8.04, 7.48, 0.84, 0.12);
+  box(iron, 98.2, 1.56, -8.14, 2.15, 3.12, 0.2);
   for (let k = 0; k < 11; k++)
-    box(0xb98a4f, 85.2 + k * 0.2, 1.56, -8.27, 0.035, 2.97, 0.04);
+    box(0xb98a4f, 97.2 + k * 0.2, 1.56, -8.27, 0.035, 2.97, 0.04);
   for (let j = 0; j < 5; j++)
-    box(iron, 82.64 + 1.78 * j, 4.35, -7.93, 0.21, 1.27, 0.22);
-  for (let y of [4, 4.43, 4.86]) box(iron, 86.2, y, -7.93, 7.26, 0.068, 0.065);
+    box(iron, 94.64 + 1.78 * j, 4.35, -7.93, 0.21, 1.27, 0.22);
+  for (let y of [4, 4.43, 4.86]) box(iron, 98.2, y, -7.93, 7.26, 0.068, 0.065);
   // Short exposed brick boundary, corner pillars and electric lines.
   const wall = new T.Mesh(
     new T.BoxGeometry(0.42, 1.95, 7.84),

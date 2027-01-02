@@ -36,7 +36,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
     />
-    <link id="worldPreload" rel="preload" href="./village.js?v=710c21c28ac6" as="script" />
+    <link id="worldPreload" rel="preload" href="./village.js?v=8d2ed35c0206" as="script" />
     <style>:root{--cover-photo:url("./lane.webp")}</style>
     <style id="layout">
       * {
@@ -2482,6 +2482,68 @@ body.riding #breakTools {
 #lighterLaunch { background: var(--sun); color: #132d2b; }
 @media (prefers-reduced-motion: reduce) {
   .starting #welcomeInfo::before { animation: none; }
+}
+
+/* Village games • drawn cards and a narrow HUD above the play area */
+nav #games,#fest #again {background:#ffcc67;color:#192f2b;text-shadow:none}
+#fest {width:min(800px,96vw);padding:21px;max-height:94dvh;background:linear-gradient(136deg,#193f3b,#10262e 67%);color:#fffae9}
+.festTop,#podium:not([hidden]),.eventLine {display:flex;align-items:center;gap:12px}
+.festTop h2 {font-size:32px;color:#fff1c9;margin:4px 0 0}
+.festTop small {color:#ffcf74;letter-spacing:2px;font-size:10px}
+#medals {margin-left:auto;color:#ffd269;font:bold 18px system-ui}
+#fest #dismissFest,#endRun {width:36px;min-height:36px;padding:0;margin:0;font-size:20px;border:1px solid #ffffff38;border-radius:11px;box-shadow:none}
+#eventList {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0 12px}
+#eventList button {overflow:hidden;display:flex;flex-direction:column;text-align:left;min-width:0;align-items:stretch;color:inherit;letter-spacing:normal;line-height:1.38;box-shadow:none;text-shadow:none;background:#ffffff09;border-radius:15px;border:1px solid #ffffff20;padding:0 13px 13px;margin:0;transition:background .16s,border-color .16s}
+#eventList button:is(:hover,:focus-visible) {background:#ffffff15;border-color:#ffcf74}
+#eventList svg {width:calc(100% + 26px);margin:0 -13px 11px}
+#eventList strong,#resultHeadline {font:italic bold 22px Georgia;color:#ffefc8}
+#eventList span,#festNote,#resultDetail {font:13px/1.45 system-ui;color:#d3e7df}
+#eventList span {margin:7px 0 14px;flex:1}
+#eventList b {color:#ffce72;font-size:13px}
+#eventList small {margin-top:3px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#bfdbd2;font-weight:500;letter-spacing:0}
+#eventList small::before {display:none}
+#eventList em {background:#ffd077;color:#162f31;border-radius:9px;text-align:center;padding:9px 1px;margin-top:12px;font:700 14px system-ui}
+#eventList button:hover em {background:#ffe2a2}
+#podium:not([hidden]) {background:#0d2729;padding:11px 14px;margin-top:15px;border-radius:10px;border-left:3px solid #ffc652}
+#fest #again {margin:0 0 0 auto;width:auto;flex:none}
+#festNote {text-align:center;font-size:12px}
+#eventHud {position:absolute;z-index:4;top:calc(var(--top,14px) + 71px);left:50%;transform:translateX(-50%);width:min(398px,56vw);border:1px solid #ffd57988;border-radius:16px;padding:5px 6px 5px 12px;background:#10282bf2;box-shadow:0 3px 16px #0003;color:#fff4d7;font-size:14px;font-weight:700}
+#endRun {color:white;width:32px;min-height:32px}
+#compass {display:block;color:#ffcf66;font:900 26px/1 system-ui}
+#seconds {font:750 16px system-ui;font-variant-numeric:tabular-nums;margin-left:auto;color:#ffce68}
+#gauge {margin:5px 8px 7px 2px;position:relative;height:15px;background:#784239;border-radius:6px}
+#gauge i,#gauge b {position:absolute;top:0;height:100%;border-radius:5px}
+#gauge i {background:#48d792}
+#gauge b {background:#fff;width:5px;margin-left:-2px;height:23px;top:-4px;box-shadow:0 0 0 2px #141d2366}
+body:has(#eventHud:not([hidden])) #goal,body.fishing #breakTools,body.fishing footer button:not(#act),body.fishing .stick,body.onTrain #breakTools,body.onTrain .stick,body.onTrain footer button:not(#act) {display:none}
+body.fishing footer {left:50%;right:auto;transform:translateX(-50%)}
+body.fishing #act {min-width:108px}
+@media(max-height:590px),(max-width:730px){
+ #fest {padding:12px 15px}
+ #eventList {gap:8px;margin:9px 0}
+ #eventList svg {height:clamp(39px,15dvh,80px);width:calc(100% + 26px);margin-bottom:7px;background:#122d30}
+ #eventList strong {font-size:18px}
+ #eventList span {margin:4px 0 7px;font-size:11px}
+ #eventList small,#festNote {font-size:10px}
+ #eventList b {font-size:11px}
+ #eventList em {margin-top:7px;padding:6px 0;font-size:12px}
+ .festTop h2 {font-size:22px}
+ #eventHud {top:calc(var(--top,6px) + 52px);width:min(330px,56vw);font-size:12px}
+ .eventLine {gap:6px}
+ #seconds {font-size:14px}
+}
+@media(max-width:540px) and (orientation:portrait) {
+ #eventList {grid-template-columns:1fr}
+ #eventHud {width:94vw;top:135px}
+}
+
+
+#fest #roomSprint,#heat {padding:10px 14px;border-radius:10px;background:#134e4b;color:#fef5d0;margin:12px 0 0;font-size:14px;border:1px solid #5fba99}
+#heat {overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+#games.invitation {box-shadow:0 0 0 3px #fff7db;background:#96ffd2}
+@media (max-height:440px) {
+ #fest:has(#podium:not([hidden])) #eventList svg, #fest:has(#roomSprint:not([hidden])) #eventList svg {display:none}
+ #fest:has(#podium:not([hidden])) #eventList button, #fest:has(#roomSprint:not([hidden])) #eventList button {padding-top:8px}
 }
 
     </style>
@@ -4931,6 +4993,68 @@ body.riding #breakTools {
   .starting #welcomeInfo::before { animation: none; }
 }
 
+/* Village games • drawn cards and a narrow HUD above the play area */
+nav #games,#fest #again {background:#ffcc67;color:#192f2b;text-shadow:none}
+#fest {width:min(800px,96dvh);padding:21px;max-height:94vw;background:linear-gradient(136deg,#193f3b,#10262e 67%);color:#fffae9}
+.festTop,#podium:not([hidden]),.eventLine {display:flex;align-items:center;gap:12px}
+.festTop h2 {font-size:32px;color:#fff1c9;margin:4px 0 0}
+.festTop small {color:#ffcf74;letter-spacing:2px;font-size:10px}
+#medals {margin-left:auto;color:#ffd269;font:bold 18px system-ui}
+#fest #dismissFest,#endRun {width:36px;min-height:36px;padding:0;margin:0;font-size:20px;border:1px solid #ffffff38;border-radius:11px;box-shadow:none}
+#eventList {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0 12px}
+#eventList button {overflow:hidden;display:flex;flex-direction:column;text-align:left;min-width:0;align-items:stretch;color:inherit;letter-spacing:normal;line-height:1.38;box-shadow:none;text-shadow:none;background:#ffffff09;border-radius:15px;border:1px solid #ffffff20;padding:0 13px 13px;margin:0;transition:background .16s,border-color .16s}
+#eventList button:is(:hover,:focus-visible) {background:#ffffff15;border-color:#ffcf74}
+#eventList svg {width:calc(100% + 26px);margin:0 -13px 11px}
+#eventList strong,#resultHeadline {font:italic bold 22px Georgia;color:#ffefc8}
+#eventList span,#festNote,#resultDetail {font:13px/1.45 system-ui;color:#d3e7df}
+#eventList span {margin:7px 0 14px;flex:1}
+#eventList b {color:#ffce72;font-size:13px}
+#eventList small {margin-top:3px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#bfdbd2;font-weight:500;letter-spacing:0}
+#eventList small::before {display:none}
+#eventList em {background:#ffd077;color:#162f31;border-radius:9px;text-align:center;padding:9px 1px;margin-top:12px;font:700 14px system-ui}
+#eventList button:hover em {background:#ffe2a2}
+#podium:not([hidden]) {background:#0d2729;padding:11px 14px;margin-top:15px;border-radius:10px;border-left:3px solid #ffc652}
+#fest #again {margin:0 0 0 auto;width:auto;flex:none}
+#festNote {text-align:center;font-size:12px}
+#eventHud {position:absolute;z-index:4;top:calc(var(--top,14px) + 71px);left:50%;transform:translateX(-50%);width:min(398px,56dvh);border:1px solid #ffd57988;border-radius:16px;padding:5px 6px 5px 12px;background:#10282bf2;box-shadow:0 3px 16px #0003;color:#fff4d7;font-size:14px;font-weight:700}
+#endRun {color:white;width:32px;min-height:32px}
+#compass {display:block;color:#ffcf66;font:900 26px/1 system-ui}
+#seconds {font:750 16px system-ui;font-variant-numeric:tabular-nums;margin-left:auto;color:#ffce68}
+#gauge {margin:5px 8px 7px 2px;position:relative;height:15px;background:#784239;border-radius:6px}
+#gauge i,#gauge b {position:absolute;top:0;height:100%;border-radius:5px}
+#gauge i {background:#48d792}
+#gauge b {background:#fff;width:5px;margin-left:-2px;height:23px;top:-4px;box-shadow:0 0 0 2px #141d2366}
+body:has(#eventHud:not([hidden])) #goal,body.fishing #breakTools,body.fishing footer button:not(#act),body.fishing .stick,body.onTrain #breakTools,body.onTrain .stick,body.onTrain footer button:not(#act) {display:none}
+body.fishing footer {left:50%;right:auto;transform:translateX(-50%)}
+body.fishing #act {min-width:108px}
+@media(max-width:590px),(max-height:730px){
+ #fest {padding:12px 15px}
+ #eventList {gap:8px;margin:9px 0}
+ #eventList svg {height:clamp(39px,15vw,80px);width:calc(100% + 26px);margin-bottom:7px;background:#122d30}
+ #eventList strong {font-size:18px}
+ #eventList span {margin:4px 0 7px;font-size:11px}
+ #eventList small,#festNote {font-size:10px}
+ #eventList b {font-size:11px}
+ #eventList em {margin-top:7px;padding:6px 0;font-size:12px}
+ .festTop h2 {font-size:22px}
+ #eventHud {top:calc(var(--top,6px) + 52px);width:min(330px,56dvh);font-size:12px}
+ .eventLine {gap:6px}
+ #seconds {font-size:14px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+ #eventList {grid-template-columns:1fr}
+ #eventHud {width:94dvh;top:135px}
+}
+
+
+#fest #roomSprint,#heat {padding:10px 14px;border-radius:10px;background:#134e4b;color:#fef5d0;margin:12px 0 0;font-size:14px;border:1px solid #5fba99}
+#heat {overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+#games.invitation {box-shadow:0 0 0 3px #fff7db;background:#96ffd2}
+@media (max-width:440px) {
+ #fest:has(#podium:not([hidden])) #eventList svg, #fest:has(#roomSprint:not([hidden])) #eventList svg {display:none}
+ #fest:has(#podium:not([hidden])) #eventList button, #fest:has(#roomSprint:not([hidden])) #eventList button {padding-top:8px}
+}
+
     html{overflow:hidden;background:#163434}body.sideways{position:fixed;top:0;left:0;width:100dvh;height:100vw;min-height:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}body.sideways dialog[open]{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);max-width:97dvh}body.sideways #garage[open]{width:100dvh;height:100vw;max-width:100dvh;max-height:100vw}</style>
   </head>
   <body class="opening starting">
@@ -4942,7 +5066,7 @@ body.riding #breakTools {
             <summary>A 3D open-world village game</summary>
             <div>
               <p>Warsu built Kiriharapur Online around his home village. Cycle past DPS Kiriharapur, cross the bridge to Gayatri Temple or take the lane behind Warsu’s house to Sayed Baba Dargah.</p>
-              <p>Play free in your browser. Explore solo or invite friends to a multiplayer room for up to eight players. Meet at Party Square for a dance when the sun goes down.</p>
+              <p>Play free in your browser. Explore solo or invite friends to a multiplayer room for up to eight players. Race under the banyan, go fishing at the canal or deliver a parcel at Kiriharapur Station.</p>
               <p lang="hi">किरिहरापुर की गलियों में साइकिल चलाइए, बरगद के नीचे गोलू से मिलिए और गाँव वालों की हिंदी और भोजपुरी में बातें सुनिए।</p>
             </div>
           </details>
@@ -5057,6 +5181,7 @@ body.riding #breakTools {
       ><button id="quality" title="Switch graphics quality">HD</button
       ><button id="music">♫ Off</button
       ><button id="garageBtn" title="Choose a vehicle (V)">Garage</button
+      ><button id="games" aria-label="Village games (K)" title="Village games (K)">Games</button
       ><button id="menu" title="Village map (M)">Map</button
       ><button
         id="friends"
@@ -5067,6 +5192,76 @@ body.riding #breakTools {
       ><button id="mic" title="Toggle voice chat" hidden>Voice off</button><button id="chatBtn" aria-label="Room chat (T)" title="Room chat (T)">Chat</button>
     </nav>
     <div id="goal"></div>
+    <section id="eventHud" hidden aria-label="Active game">
+      <div class="eventLine">
+        <span id="compass">↑</span>
+        <span id="objective"></span>
+        <strong id="seconds"></strong>
+        <button type="button" id="endRun" title="Quit this challenge" aria-label="Quit this challenge">×</button>
+      </div>
+      <div id="gauge" hidden><i id="sweet"></i><b id="needle"></b></div>
+    </section>
+    <dialog id="fest" aria-labelledby="festTitle">
+      <div class="festTop"><div><small>KIRIHARAPUR &nbsp; / &nbsp; खेल महोत्सव</small>
+        <h2 id="festTitle">Village games</h2></div>
+        <span id="medals"></span><button id="dismissFest" aria-label="Return to village">×</button></div>
+      <div id="podium" hidden>
+        <div><strong id="resultHeadline"></strong><div id="resultDetail"></div></div>
+        <button id="again">Play again</button>
+      </div>
+      <button id="roomSprint" hidden>Race friends · Banyan Dash</button>
+      <div id="heat" hidden aria-live="polite"></div>
+      <div id="eventList">
+        <button id="dashRace">
+          <svg viewBox="0 0 224 91" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A banyan and a gold ring by the canal">
+            <path fill="#ffdc84" d="M0 0H224V91H0z"/><circle cx="177" cy="33" r="23" fill="#fff5c5"/>
+            <path fill="#83a458" d="M0 45Q95 33 141 50T224 40V91H0z"/>
+            <path fill="#467845" d="M0 60Q87 35 224 69V91H0Z"/>
+            <path fill="#efb560" d="M155 91Q100 69 166 55Q142 68 205 91Z"/>
+            <path d="M25 30V57M85 17V60M110 20V48" stroke="#73522d" stroke-width="2"/>
+            <path fill="#683c2a" d="M28 77Q68 51 22 24L59 39 65 18 71 38 119 17Q61 53 95 77L64 67Z"/>
+            <path fill="#145848" d="M0 8Q11 0 23 6Q45 -6 74 2Q111 -6 119 10C158 8 152 49 111 34Q88 45 73 27Q54 35 46 30Q22 43 0 33Z"/>
+            <path fill="#21735b" d="M0 23Q18 20 30 27Q42 7 75 15Q97 4 135 19Q138 7 103 0H0Z"/>
+            <ellipse cx="157" cy="55" rx="17" ry="21" fill="none" stroke="#ffd347" stroke-width="5"/>
+            <path d="M175 27L177 35 185 37 177 39 175 47 173 39 165 37 173 35Z" fill="white"/>
+          </svg>
+          <strong>Banyan Dash</strong><span>Run through 9 golden rings from the banyan to the canal. Hold Shift or tap Run.</span>
+          <b id="best0"></b><small id="leader0"></small><em>Start run &nbsp; →</em>
+        </button>
+        <button id="parcel">
+          <svg viewBox="0 0 224 91" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Train arriving under the footbridge">
+            <path fill="#ffbb8a" d="M0 0H224V91H0z"/><circle cx="42" cy="31" r="22" fill="#fff4bd"/>
+            <path fill="#844336" d="M0 57H224V91H0z"/><path d="M0 72H224M0 83H224" stroke="#d59561" stroke-width="4"/>
+            <path d="M78 78V16H220V78M0 75L78 16M71 14L108 38 141 14 179 38 220 14" fill="none" stroke="#355065" stroke-width="4"/>
+            <path d="M0 64L73 8H224" stroke="#206081" fill="none" stroke-width="7"/>
+            <path d="M72 39H222" stroke="#38475c" stroke-width="5"/>
+            <path fill="#233547" d="M48 63H224V78H48z"/>
+            <path fill="#d84633" d="M34 70V55L48 44H224V70z"/>
+            <path d="M38 61H224" stroke="#ffe2a6" stroke-width="4"/>
+            <path fill="#173653" d="M40 56L49 47H68V56ZM78 47H91V57H78ZM103 47H116V57H103ZM128 47H141V57H128ZM153 47H166V57H153ZM178 47H191V57H178ZM203 47H216V57H203Z"/>
+            <circle cx="39" cy="65" r="3" fill="#fff"/>
+          </svg>
+          <strong>Parcel Express</strong><span>Carry a parcel through the ticket hall and over the footbridge to Platform 2.</span>
+          <b id="best1"></b><small id="leader1"></small><em>Take parcel &nbsp; →</em>
+        </button>
+        <button id="catch">
+          <svg viewBox="0 0 224 91" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A jumping fish and a red float">
+            <path fill="#8ad7d6" d="M0 0H224V91H0z"/><circle cx="164" cy="21" r="17" fill="#fff1b8"/>
+            <path fill="#266558" d="M0 23Q34 18 104 55Q167 26 224 32V91H0Z"/>
+            <path fill="#1e7581" d="M0 42Q66 52 106 46T224 46V91H0z"/>
+            <path d="M0 56H47M6 63H68M166 72H214M131 62H186M73 78H138" stroke="#63c4b8" stroke-width="3"/>
+            <path d="M0 18Q52 -9 121 0T166 54" fill="none" stroke="#fff2cf" stroke-width="2"/>
+            <circle cx="166" cy="52" r="6" fill="#ef5239"/>
+            <path fill="#ffbc57" d="M56 73L62 47L74 55Q72 20 120 22Q114 60 78 60Z"/>
+            <path fill="#fff3c9" d="M78 60Q98 52 120 22Q110 63 78 60"/>
+            <circle cx="107" cy="31" r="3" fill="#182c3e"/>
+          </svg>
+          <strong>Canal Fishing</strong><span>Tap Reel or press E when the marker hits green. Catch 5 fish. A miss costs 2 seconds.</span>
+          <b id="best2"></b><small id="leader2"></small><em>Cast line &nbsp; →</em>
+        </button>
+      </div>
+      <div id="festNote">Beat the timer to earn stars and spend your winnings at Pappu’s shop.</div>
+    </dialog>
     <canvas id="map" width="320" height="320" aria-label="Minimap"></canvas>
     <div id="tip"></div>
     <div hidden id="reticle"></div>
@@ -5350,7 +5545,7 @@ body.riding #breakTools {
   });
 })();
 </script>
-    <script id="launcher">(()=>{var p=(e,t,n)=>()=>{if(n)throw n[0];try{return e&&(t=e(e=0)),t}catch(h){throw n=[h],h}};var f=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(n){throw t=0,n}};function V(){return!!globalThis.matchMedia?.("(any-pointer: coarse)").matches||globalThis.navigator?.maxTouchPoints>0}function i(){let e=innerHeight>innerWidth&&V();if(a===e)return;a=e;let t=document.querySelector?.("#layout"),n=document.querySelector?.("#rotatedLayout");t&&n&&(t.media=a?"not all":"all",n.media=a?"all":"not all"),document.body.classList.toggle("sideways",a)}var a,m=p(()=>{a=!1});var v=f(()=>{m();var o=e=>document.getElementById(e),y=["startGame","customize","nick"].map(o),r=o("launchHelp"),s=new URL(location.href),w=navigator.standalone||matchMedia("(display-mode: standalone)").matches,H=s.searchParams.get("lite")==="1"||w||navigator.deviceMemory&&navigator.deviceMemory<=4,c=!1,M=!1,l;function d(e){o("launchReason").textContent=e,r.open||r.showModal()}function L(e){e&&s.searchParams.set("lite","1"),s.searchParams.set("retry",Date.now()),location.replace(s.href)}o("retryLaunch").onclick=()=>L(!1);o("lighterLaunch").onclick=()=>L(!0);r.oncancel=e=>e.preventDefault();function u(e){if(c)return;clearTimeout(l);let t=/webgl|graphics context/i.test(e?.message||"");d(t?"3D graphics could not start. Close other apps, update Chrome and try Lite mode. This game needs WebGL 2.":"The game could not load. Reconnect to the internet and retry, or try Lite mode to use less memory.")}window.villageLaunch={lite:H,ready(){if(c)return;c=!0,clearTimeout(l),window.removeEventListener("error",u),window.removeEventListener("resize",i),y.forEach(t=>t.disabled=!1),r.open&&r.close(),document.body.classList.remove("starting");let e=o("world");e?.addEventListener("webglcontextlost",()=>{d("The phone stopped drawing the 3D scene. Close other apps and restart in Lite mode.")}),e?.addEventListener("webglcontextrestored",()=>r.close())}};window.addEventListener("error",u);i();window.addEventListener("resize",i);function g(){if(M)return;M=!0;let e=document.createElement("script");e.src=o("worldPreload").href,e.onerror=u,l=setTimeout(()=>{c||d("The village is taking longer than usual. You can wait, check your connection or retry in Lite mode.")},2e4),document.body.append(e)}requestAnimationFrame(()=>requestAnimationFrame(g));setTimeout(g,350)});v();})();
+    <script id="launcher">(()=>{var p=(e,t,n)=>()=>{if(n)throw n[0];try{return e&&(t=e(e=0)),t}catch(h){throw n=[h],h}};var f=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(n){throw t=0,n}};function V(){return!!globalThis.matchMedia?.("(any-pointer: coarse)").matches||globalThis.navigator?.maxTouchPoints>0}function i(){let e=innerHeight>innerWidth&&V();if(a===e)return;a=e;let t=document.querySelector?.("#layout"),n=document.querySelector?.("#rotatedLayout");t&&n&&(t.media=a?"not all":"all",n.media=a?"all":"not all"),document.body.classList.toggle("sideways",a)}var a,m=p(()=>{a=!1});var v=f(()=>{m();var o=e=>document.getElementById(e),y=["startGame","customize","nick"].map(o),r=o("launchHelp"),s=new URL(location.href),H=navigator.standalone||matchMedia("(display-mode: standalone)").matches,w=s.searchParams.get("lite")==="1"||H||navigator.deviceMemory&&navigator.deviceMemory<=4,c=!1,M=!1,l;function d(e){o("launchReason").textContent=e,r.open||r.showModal()}function L(e){e&&s.searchParams.set("lite","1"),s.searchParams.set("retry",Date.now()),location.replace(s.href)}o("retryLaunch").onclick=()=>L(!1);o("lighterLaunch").onclick=()=>L(!0);r.oncancel=e=>e.preventDefault();function u(e){if(c)return;clearTimeout(l);let t=/webgl|graphics context/i.test(e?.message||"");d(t?"3D graphics could not start. Close other apps, update Chrome and try Lite mode. This game needs WebGL 2.":"The game could not load. Reconnect to the internet and retry, or try Lite mode to use less memory.")}window.villageLaunch={lite:w,ready(){if(c)return;c=!0,clearTimeout(l),window.removeEventListener("error",u),window.removeEventListener("resize",i),y.forEach(t=>t.disabled=!1),r.open&&r.close(),document.body.classList.remove("starting");let e=o("world");e?.addEventListener("webglcontextlost",()=>{d("The phone stopped drawing the 3D scene. Close other apps and restart in Lite mode.")}),e?.addEventListener("webglcontextrestored",()=>r.close())}};window.addEventListener("error",u);i();window.addEventListener("resize",i);function g(){if(M)return;M=!0;let e=document.createElement("script");e.src=o("worldPreload").href,e.onerror=u,l=setTimeout(()=>{c||d("The village is taking longer than usual. You can wait, check your connection or retry in Lite mode.")},2e4),document.body.append(e)}requestAnimationFrame(()=>requestAnimationFrame(g));setTimeout(g,350)});v();})();
 </script>
   </body>
 </html>

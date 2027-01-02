@@ -268,8 +268,8 @@ export function refreshments(hero) {
     phase,
     present,
     pay,
-    earn() {
-      cash += 5;
+    earn(amount = 5) {
+      cash += amount;
     },
     boost(t) {
       return boost > t;

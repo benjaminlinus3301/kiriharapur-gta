@@ -10,7 +10,7 @@ import {
 } from "./display.js";
 import { villageLanes, additions, lanes, atStage } from "./lanes.js";
 import { sitPose, picnic } from "./leisure.js";
-import { villageMap } from "./atlas.js";
+import { drawRailMap, villageMap } from "./atlas.js";
 import {
   market,
   merchants,
@@ -38,6 +38,8 @@ import { joystick } from "./touch.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { villageAir } from "./atmosphere.js";
 import { district, destinations } from "./district.js";
+import { villageGames } from "./games.js";
+import { railway, trackBlocked, trainState } from "./railway.js";
 const trees = [];
 let hd = !globalThis.villageLaunch?.lite;
 import * as T from "three";
@@ -412,6 +414,8 @@ function house(x, z, angle, name, i) {
 function tree(x, z) {
   let h = 4.4 + R() * 4;
   if (
+    (z >= 71 && z <= 141 && x >= -36 && x <= 131) ||
+    (z > 114 && z < 132) ||
     Math.abs(x + 87) < 9 ||
     (x < -50 && z < -40 && z > -55 && x > -123) ||
     (x < -36 && Math.abs(z + 32) < 5) ||
@@ -460,6 +464,9 @@ for (let i = -7; i <= 7; i++)
       tree(x + 11, z + 10);
   }
 const roads = [
+  [0, 78, 110, 78],
+  [82, 62, 82, 78],
+  [55, 78, 55, 85],
   [-30, -32, -127, -32],
   [58, 32, 82, 32],
   [82, 32, 82, 62],
@@ -510,7 +517,7 @@ const stops = [
     13,
     "Banyan Field",
     "गोलू",
-    "का हो दोस्त, झूला झूलबऽ? दादी की आवाज़ तक हम यहीं खेलते थे।",
+    "का हो दोस्त, बरगद से पुल तक दौड़ लगइबऽ? ट्रॉफ़ी दबा के देखऽ!",
   ],
   [
     0,
@@ -671,6 +678,10 @@ const partyLights = villageLanes({
   trees,
   wallMaps,
 });
+const railStep = railway({ scene, box, cyl, ball, solid, tree, lamps, trees });
+let trainTime = 0,
+  trainStatus = railStep(0, 0, 0, hd),
+  railPass = null;
 const air = villageAir({ scene, sky, roads, trees, box, ball, cyl, lamps });
 // Frustum-cull street details in neighbourhoods. Large terrain pieces
 // have their own persistent batch to keep crossings and the horizon intact.
@@ -864,6 +875,10 @@ const garage = $("garage"),
     ...barriers(solid, trees),
     west.garageBoundary,
     west.templeBoundary,
+    [0, 123, 160, 7.2, "metal"],
+    [53, 111, 73, 5, "stone"],
+    [53, 135, 73, 6, "stone"],
+    [56.5, 96, 31.5, 11.6, "stone"],
     [-20.5, 2, 5.38, 5.6, "stone"],
   ];
 const sellers = merchants(person),
@@ -1263,7 +1278,7 @@ function riderHud() {
 }
 
 function openGarage() {
-  if (riding || pendingRide) {
+  if (riding || pendingRide || railPass) {
     say("Exit your ride first");
     return;
   }
@@ -1300,6 +1315,7 @@ function traffic(includeTraffic = true) {
   return active;
 }
 function setDriving(value) {
+  if (value) challenges.cancel();
   if (!value && car.userData.cabin) mount(car, variant, false);
   if (value) trip++;
   occupancy = 1;
@@ -1529,6 +1545,7 @@ function play() {
 }
 function begin() {
   if (!started) {
+    fx.wake();
     started = true;
     play();
   }
@@ -1568,6 +1585,7 @@ function stand(reset = false) {
   $("rest").setAttribute("aria-pressed", "false");
 }
 function rest() {
+  if (railPass || challenges.fishing) return;
   if (drive || riding || pendingRide || height || velocity > 0) return;
   if (seated) {
     stand();
@@ -1581,6 +1599,7 @@ function rest() {
   $("rest").setAttribute("aria-pressed", "true");
 }
 function openBag() {
+  if (railPass || challenges.fishing) return;
   if (drive || riding || pendingRide || height) return;
   if (armed) arm(false);
   clearControls();
@@ -1588,8 +1607,64 @@ function openBag() {
 }
 $("rest").onclick = rest;
 $("food").onclick = openBag;
+// The local stops alongside Platform 1. A short train ride uses the same
+// timetable as the station and brings the player back to the platform.
+function atPlatform() {
+  return (
+    !drive &&
+    !riding &&
+    !pendingRide &&
+    z >= 108 &&
+    z <= 115.85 &&
+    x >= 46 &&
+    x <= 69
+  );
+}
+function doorsOpen(status) {
+  return status.waiting && status.seconds > 0.6 && status.seconds <= 15.5;
+}
+function trainAction() {
+  if (railPass) {
+    leaveTrain();
+    return true;
+  }
+  if (!atPlatform()) return false;
+  const now = Date.now() / 1000,
+    status = trainState(now);
+  if (!doorsOpen(status)) {
+    say(
+      !status.waiting
+        ? "Next local in " + Math.ceil(status.seconds) + " s"
+        : "Wait for the doors",
+    );
+    return true;
+  }
+  stand(true);
+  arm(false);
+  clearControls();
+  gesture = null;
+  railPass = { exit: now + status.seconds + 6.4, origin: x };
+  hero.visible = false;
+  height = velocity = 0;
+  document.body.classList.add("onTrain");
+  return true;
+}
+function leaveTrain(atEnd = false) {
+  const a = atEnd ? 116 : railPass.origin;
+  travel(a, 113.6, pi);
+  say(atEnd ? "End of the ride · Platform 1" : "Back on Platform 1");
+}
 function act() {
   begin();
+  if (challenges.active) {
+    challenges.use();
+    return;
+  }
+  if (trainAction()) return;
+  if (!drive && !riding && !pendingRide && hypot(x - 85.5, z - 6) < 3.5) {
+    challenges.show();
+    return;
+  }
   if (riding || pendingRide) {
     disembark("Left the vehicle");
     return;
@@ -1655,6 +1730,12 @@ $("act").onclick = act;
 const panel = $("places");
 let arrivalFocus = 0;
 function travel(a, b, r, focus = 0) {
+  challenges.cancel();
+  if (railPass) {
+    railPass = null;
+    document.body.classList.remove("onTrain");
+  }
+  if (armed) arm(false);
   disembark();
   socialUI.leaveScreen();
   gesture = null;
@@ -1711,7 +1792,7 @@ stops.forEach(([a, b, name], i) =>
     name,
     action: () =>
       i === 4
-        ? travel(a, b + 4, 0.115, 2.33)
+        ? travel(a - 2, b + 5, 0.26, 2.33)
         : travel(a, b + 1, i === 0 || i === 5 ? -pi / 2 : -0.42),
   }),
 );
@@ -1722,7 +1803,7 @@ const atlas = villageMap({
   trees,
   solid,
   entries: mapEntries,
-  state: () => ({ x, z, yaw, remotes, done }),
+  state: () => ({ x, z, yaw, remotes, done, train: trainStatus.lead }),
 });
 function menu() {
   clearControls();
@@ -1732,7 +1813,14 @@ function menu() {
 }
 $("menu").onclick = $("map").onclick = menu;
 onkeydown = (e) => {
-  if (profile.active || socialUI.busy || moves.open || e.isComposing) return;
+  if (
+    profile.active ||
+    socialUI.busy ||
+    challenges.busy ||
+    moves.open ||
+    e.isComposing
+  )
+    return;
   if (bag.panel.open) {
     if (e.key.toLowerCase() === "b" && !e.repeat) bag.panel.close();
     return;
@@ -1766,6 +1854,7 @@ onkeydown = (e) => {
       socialUI.openChat();
       return;
     }
+    if (k === "k") challenges.show();
     if (k === "q") $("emote").onclick();
     if (k === "h" && drive) $("horn").onclick();
     if (k === "c") rest();
@@ -1839,6 +1928,7 @@ function map() {
     c.strokeStyle = "#ebc597";
     c.stroke();
   }
+  drawRailMap(c, trainStatus.lead);
   for (let [a, b, w, d] of solid) {
     if ((a === 50 && b === -65) || (a === -87 && d > 25)) continue;
     c.fillStyle = "#ad7151";
@@ -1879,6 +1969,7 @@ function map() {
     c.lineWidth = 1;
     c.stroke();
   }
+  challenges.paint(c, x, z);
   if (checkpoint >= 0) {
     c.beginPath();
     c.moveTo(x, z);
@@ -1976,6 +2067,7 @@ for (let j = 0; j < 5; j++) {
   targets.push(p);
 }
 function arm(value) {
+  if (value && (railPass || challenges.fishing)) return;
   if (value) stand(true);
   if (drive || riding || pendingRide) {
     if (value) say("Step out of the car first");
@@ -2100,6 +2192,7 @@ $("gun").onclick = () => arm(!armed);
 $("reload").onclick = reload;
 
 function jump() {
+  if (railPass || challenges.fishing) return;
   begin();
   if (!drive && !riding && !pendingRide && !height) {
     stand(true);
@@ -2107,6 +2200,7 @@ function jump() {
   }
 }
 function strike() {
+  if (railPass || challenges.fishing) return;
   begin();
   if (drive || riding || pendingRide || t - attack < 0.44) return;
   stand(true);
@@ -2184,7 +2278,12 @@ function updateActivities(dt) {
   for (let { body, vehicle, tag, meal, state: s } of remotes.values()) {
     resetGesture(body);
     body.rotation.z = 0.41 * (s.hurt || 0);
-    if (s.riding) {
+    if (
+      s.riding ||
+      s.train ||
+      (s.sprint && !s.drive && hypot(x - s.x, z - s.z) < 0.73)
+    ) {
+      tag.visible = false;
       body.visible = false;
       vehicle.visible = false;
       ridePose(body, vehicle, false);
@@ -2192,6 +2291,7 @@ function updateActivities(dt) {
       meal.present(null);
       continue;
     }
+    tag.visible = true;
     body.visible = !s.drive || !!fleet[s.model]?.bike;
     vehicle.visible = !!s.drive;
     if (s.drive) roll(vehicle, s.speed || 0, s.steer || 0, dt, s.braking);
@@ -2306,6 +2406,7 @@ function receive(players, owner, self, idLocal) {
     r.state = s;
   }
   seatsChanged(self, idLocal);
+  challenges.room();
 }
 let gesture = null;
 const moves = actions({
@@ -2339,6 +2440,15 @@ const socialUI = social({
   notify: say,
   quiet: () => fx.update(0, false, 0, variant),
 });
+const challenges = villageGames({
+  scene,
+  hero,
+  remotes,
+  travel,
+  clearControls,
+  earn: snacks.earn,
+  say,
+});
 function connectGame() {
   begin();
   online(
@@ -2363,6 +2473,9 @@ function connectGame() {
       height: height + (drive ? 0 : floorAt(x, z)),
       hour,
       score: done.size,
+      games: challenges.scores,
+      sprint: challenges.sprint(),
+      train: !!railPass,
       armed,
       shot: shots,
       aim: pitch,
@@ -2381,6 +2494,7 @@ function connectGame() {
       myId = "";
       occupancy = 1;
       for (let id of remotes.keys()) remove(id);
+      challenges.room();
     },
     say,
     { channel: socialUI.channel },
@@ -2394,7 +2508,8 @@ const profile = setupProfile({
   clear: clearControls,
   quiet: () => fx.update(0, false, 0, variant),
 });
-let last = 0, firstPaint = true;
+let last = 0,
+  firstPaint = true;
 function frame(now) {
   let dt = Math.min(0.07, (now - last) / 1000);
   last = now;
@@ -2415,6 +2530,7 @@ function frame(now) {
   }
   if (
     panel.open ||
+    challenges.busy ||
     bag.panel.open ||
     $("lobby").open ||
     moves.open ||
@@ -2425,6 +2541,16 @@ function frame(now) {
     return;
   }
   t += dt;
+  trainTime = Date.now() / 1000;
+  const wasWaiting = trainStatus.waiting;
+  trainStatus = railStep(trainTime, x, z, hd);
+  if (
+    wasWaiting &&
+    !trainStatus.waiting &&
+    trainStatus.seconds > 39 &&
+    hypot(x - 72, z - 118) < 44
+  )
+    fx.horn(false, true);
   if (!riding && pendingRide && t - sentAt > 3) {
     pendingRide = null;
     say("No response from the driver");
@@ -2480,7 +2606,19 @@ function frame(now) {
     z = v.position.z;
     yaw = avatarYaw = -v.rotation.y;
     lookAngle += turn * dt * 1.94;
-  } else if (pendingRide || stumble > 0.24) {
+  } else if (railPass) {
+    if (trainTime >= railPass.exit || trainStatus.lead < 74) leaveTrain(true);
+    else {
+      x = trainStatus.lead - 18.35;
+      z = 118.3;
+      yaw = avatarYaw = pi / 2;
+    }
+  } else if (
+    pendingRide ||
+    challenges.fishing ||
+    challenges.waiting ||
+    stumble > 0.24
+  ) {
     walking = false;
   } else if (drive) {
     let steer = T.MathUtils.clamp(turn + mx, -1, 1),
@@ -2529,7 +2667,7 @@ function frame(now) {
       b = z + (-cos(yaw) * forward + sin(yaw) * mx) * speed;
     if (amount > 0.03 && sitAmount === 0) {
       walking = true;
-      // Slide along door frames. A tick may climb one stair, never an entire wall.
+      // A sprint tick may cross two narrow railway steps.
       const rides = [
         car,
         ...parked,
@@ -2537,7 +2675,8 @@ function frame(now) {
       ].map(footprint);
       const canWalk = (u, v) =>
         absBound(u, v) &&
-        Math.abs(floorAt(u, v) - floorAt(x, z)) < 0.37 &&
+        !trackBlocked(u, v) &&
+        Math.abs(floorAt(u, v) - floorAt(x, z)) < (v >= 109 ? 0.41 : 0.37) &&
         !solid.some((rect) => contains(rect, u, v, 0.243)) &&
         !rides.some((rect) => contains(rect, u, v, 0.19));
       if (canWalk(a, z)) x = a;
@@ -2648,8 +2787,16 @@ function frame(now) {
       (Math.abs(z - 6) < 4.2 || Math.abs(z - 97) < 4.2)) ||
       (Math.abs(x + 20.5) < 5.43 && Math.abs(z - 2) < 5.6) ||
       floor > 1.2 ||
+      (z >= 92 && z < 107 && x >= 29 && x <= 89) ||
       (Math.abs(x + 64) < 12 && z < -37 && z > -54) ||
       (Math.abs(x + 109) < 8.2 && z < -37.5 && z > -53.3));
+  // A third-person camera should not end up inside a passing coach.
+  if (z > 106 && z < 140 && floor < 1 && !drive) {
+    camera.position.z =
+      z < 123
+        ? Math.min(115.9, camera.position.z)
+        : Math.max(130.1, camera.position.z);
+  }
   if (inside) camera.position.y = Math.min(camera.position.y, 3.14 + floor);
   if (sitAmount) camera.position.y -= 0.34 * sitAmount;
   if (walking || turn || armed) arrivalFocus *= Math.exp(-dt * 5.5);
@@ -2691,6 +2838,31 @@ function frame(now) {
       3.86 + height - pitch * 6,
       z - cos(view) * 2,
     );
+  }
+  // Keep the view inside the covered stairs as the floor rises under the
+  // player. Looking out from the deck also clears the beams behind them.
+  const onBridge =
+    !drive &&
+    !riding &&
+    !railPass &&
+    x >= 29.2 &&
+    x < 46.7 &&
+    ((x <= 32.8 && z >= 109.2 && z <= 136.8) ||
+      Math.abs(z - 111) <= 1.8 ||
+      Math.abs(z - 135) <= 1.8);
+  if (!drive && !riding) hero.visible = !railPass && !onBridge;
+  if (onBridge) {
+    const eye = floor + 1.78 + Math.min(height, 0.68) - sitAmount * 0.63;
+    const slope = x > 32.8 && x < 45.4 ? -0.49 * sin(view) : 0;
+    camera.position.set(x, eye, z);
+    camera.lookAt(x + sin(view), eye + slope + 0.085 - pitch, z - cos(view));
+  }
+  if (railPass) {
+    camera.position.set(x - 7.5, 4.19, 124.64);
+    camera.lookAt(x + 4.1, 2.46, 118.3);
+  } else if (challenges.fishing) {
+    camera.position.set(87.09, 3.56, 7.23);
+    camera.lookAt(85.67, 1, 2.42);
   }
   sky.position.copy(camera.position);
   sun.position.set(x - 39, 31 + day * 10, z - 22);
@@ -2785,6 +2957,56 @@ function frame(now) {
   }
   riderHud();
   lap();
+  if (railPass) {
+    $("act").textContent = "Exit";
+    $("tip").textContent = trainStatus.waiting
+      ? "All aboard · Leaving in " + Math.ceil(trainStatus.seconds) + " s"
+      : "Kiriharapur Local · Enjoy the ride";
+  } else if (atPlatform()) {
+    const ready = doorsOpen(trainStatus);
+    $("act").textContent = ready ? "Board" : "Train";
+    if (ready || t >= until)
+      $("tip").textContent = ready
+        ? "Board now · Leaves in " + Math.ceil(trainStatus.seconds) + " s"
+        : trainStatus.waiting
+          ? "Platform 1 · Stand clear of the doors"
+          : "Platform 1 · Local in " + Math.ceil(trainStatus.seconds) + " s";
+  } else if (
+    !drive &&
+    !riding &&
+    !pendingRide &&
+    hypot(x - 85.5, z - 6) < 3.5
+  ) {
+    $("act").textContent = "Games";
+    if (t >= until) $("tip").textContent = "Canal Bridge · Open Games to fish";
+  } else if (
+    t >= until &&
+    !drive &&
+    !riding &&
+    !armed &&
+    near < 0 &&
+    !hint &&
+    !vehicle &&
+    !workshop &&
+    !seated &&
+    hypot(x - 55, z - 86) < 15
+  ) {
+    $("tip").textContent = "Ticket hall ahead · Try Parcel Express in Games";
+  }
+  if (
+    t < 10 &&
+    t > until &&
+    !drive &&
+    !riding &&
+    !armed &&
+    !walking &&
+    hypot(x, z - 5) < 1.2
+  ) {
+    $("tip").textContent = touchMode()
+      ? "Tap the trophy to race, deliver parcels or fish"
+      : "K · Village games     M · Visit the railway station";
+  }
+  challenges.frame(dt, x, z, yaw);
   map();
   renderer.render(scene, camera);
   socialUI.project(camera, atStage(x, z));

@@ -22,7 +22,22 @@ Start as Warsu or type a different name. Use Customize for shirt, trousers, shoe
 
 ## Main street and riverside
 
-Press M, tap Map or tap the minimap. The full map shows the river, fields, streets, buildings and 24 destinations. The blue arrow marks you and cyan dots mark other players. Drag to pan, pinch or scroll to zoom, or use the zoom buttons. Select a pin or choose Find a place, then Travel. The location button centers on you. Walk with W/S and steer with A/D or use the left thumbstick. E and the gold action button do the same thing.
+Press M, tap Map or tap the minimap. The full map shows the river, fields, streets, buildings and 28 destinations. The blue arrow marks you and cyan dots mark other players. Drag to pan, pinch or scroll to zoom, or use the zoom buttons. Select a pin or choose Find a place, then Travel. The location button centers on you. Walk with W/S and steer with A/D or use the left thumbstick. E and the gold action button do the same thing.
+
+## Railway and Banyan Field
+
+Choose **Kiriharapur Station** on the map or follow the new road south of the bus stand. Walk up the front steps and through the ticket hall. The blue local stops at **Platform 1** for 16 seconds each 56-second cycle. Use **Board** or E near the centre of the platform while the doors are open. This short scenic ride returns you to the east end of the platform. Exit early to go back to the boarding point. The red express passes without stopping.
+
+Use the covered **Footbridge** to cross all three tracks. The view switches to first person on the stairs and deck. **Banyan Field** and **Canal Bridge** are linked by the lane past Golu, the bench, sand piles and palms. The new buildings, vegetation and railway details were modelled from the village photos. Distances, the location of the station south of town and the train timetable are for gameplay.
+
+## Village games
+
+Open **Games** with the trophy button or K. Choose a card to start at its location. Finish before time runs out to earn one to three stars and ₹5 per star for the current session. Select Play again to retry. The × on the timer ends the challenge. Travelling elsewhere also ends a run. Best times stay in this browser and are shared with the current room.
+
+- **Banyan Dash** runs through nine rings from the field to the canal. Hold Shift or tap Run and follow the arrow and minimap. Finish in 14 seconds for gold.
+- **Parcel Express** starts outside the station. Carry the parcel through the middle arch and follow the rings up the stairs, across the bridge and down to Platform 2. Gold takes 23 seconds or less.
+- **Canal Fishing** starts at the brick bridge. Press E or tap Reel when the white marker enters the green zone. Catch five fish in 30 seconds. Each miss costs two seconds. Gold takes seven seconds or less.
+- **Race friends** appears when someone else is in your room. Tap it to invite everyone to a live Banyan Dash. Others have 15 seconds to tap the trophy and join. Compare results in Games after finishing. These are casual peer-to-peer races. Network delay can affect close finishes. Everyone should load the same version.
 
 ## Sitting and food
 
@@ -105,4 +120,5 @@ Use Node 22 or newer. In Kiriharapur-Online run `npm ci`, `npm run build` and `n
 - market.js defines kiosks, shopkeepers, food models and effects. street.js defines parked vehicles, driving routes and synchronized NPC traffic.
 - atmosphere.js contains procedural road and tree textures, sky, lighting details and birds.
 - online.js manages main hosting, failover, custom invitations, avatar snapshots and opt-in voice. Change CAPACITY consistently across clients. The host grants seats in seats.js. moderation.js uses Web Crypto to verify signed admin requests. Change the room namespace consistently for a separate public world.
-- lanes.js defines the new streets, banyan, eastern houses, party stage and map pins. display.js and controls.css handle landscape layout, touch coordinates and icons. social.js manages chat, radio timing and the stage projection. gestures.js contains five gestures and text bubbles. dance.mp3 is the original Dhol Night instrumental. shell.html supplies the HUD and dialogs. build.cjs bundles the page. check.cjs exercises geometry and game logic with a stub display.
+- grove.js builds the banyan and canal. railway.js contains the platforms, trains, footbridge, elevation and schedule. places.js provides shared scenery helpers. games.js contains event courses, timings, fishing logic and the room race. online.js checks the extra room data.
+- lanes.js defines the new streets, eastern houses, party stage and map pins. display.js and controls.css handle landscape layout, touch coordinates and icons. social.js manages chat, radio timing and the stage projection. gestures.js contains five gestures and text bubbles. dance.mp3 is the original Dhol Night instrumental. shell.html supplies the HUD and dialogs. build.cjs bundles the page. check.cjs exercises geometry and game logic with a stub display.

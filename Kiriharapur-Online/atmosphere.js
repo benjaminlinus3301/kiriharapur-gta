@@ -146,7 +146,7 @@ export function villageAir({
   let dummy = new T.Object3D(),
     j = 0;
   for (let [x, z, h, type] of trees) {
-    if (Math.abs(x) > 105 || Math.abs(z) > 111) continue;
+    if (Math.abs(x) > 105 || Math.abs(z) > 150) continue;
     for (let a = 0; a < 24; a++) {
       let angle = a * 2.4,
         r = Math.sqrt(rnd()) * h * 0.54;
@@ -160,7 +160,7 @@ export function villageAir({
       dummy.updateMatrix();
       leaves.setMatrixAt(j++, dummy.matrix);
     }
-    if (type === "crown") continue;
+    if (type === "crown" || type === "canopy") continue;
     for (let k = 0; k < 4; k++)
       cyl(
         0x735139,
@@ -251,6 +251,13 @@ export function villageAir({
     scene.add(pool);
   }
   for (let [x, y, z, a] of lamps) {
+    if (y > 7) {
+      const glowLamp = new T.Sprite(sprites[0].material);
+      glowLamp.position.set(x, y - 0.1, z);
+      glowLamp.scale.setScalar(3);
+      scene.add(glowLamp);
+      continue;
+    }
     let window = new T.Mesh(new T.PlaneGeometry(1.43, 1.37), nightMat);
     window.position.set(x, y, z);
     window.rotation.y = a;
